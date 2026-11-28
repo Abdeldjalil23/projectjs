@@ -432,6 +432,7 @@ export const en = {
     openFile: "Open the file",
     notFound: "This beneficiary was not found.",
     tabs: {
+      dental: "Teeth",
       info: "Information",
       record: "Medical record",
       visits: "Visits",
@@ -917,6 +918,24 @@ export const en = {
           thyroid: "Thyroid",
         },
       },
+    },
+  },
+  dental: {
+    title: "Dental chart",
+    newConsultation: "New dental consultation",
+    patientRight: "Patient's right",
+    patientLeft: "Patient's left",
+    showMilk: "Show milk teeth",
+    toothTitle: "Tooth {{n}}",
+    chooseTooth: "Click a tooth to see its acts.",
+    noActTooth: "No act on this tooth.",
+    mouthActs: "Acts on the whole mouth",
+    noMouthAct: "No act of this kind.",
+    states: {
+      extracted: "Extracted",
+      root_canal: "Root canal",
+      filled: "Filled",
+      care: "Care in progress",
     },
   },
   consultations: {

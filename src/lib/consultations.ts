@@ -277,3 +277,63 @@ export const fetchPrintHeader = async (): Promise<string[]> => {
   const value = (data as { value?: unknown } | null)?.value;
   return Array.isArray(value) && value.every((l) => typeof l === 'string') ? (value as string[]) : fallback;
 };
+
+// ---------------------------------------------------------------------------
+// Dental chart: the dental acts of a person, and the state of each tooth
+// ---------------------------------------------------------------------------
+
+export interface DentalAct extends Act {
+  id: string;
+  created_at: string;
+  consultation: { id: string; consultation_date: string; author_name: string | null } | null;
+}
+
+/** Every dental act recorded for the person, oldest first. */
+export const fetchDentalActs = async (beneficiaryId: string): Promise<DentalAct[]> => {
+  const { data, error } = await client()
+    .from('consultation_acts')
+    .select('id, consultation_id, act_code, tooth, quantity, notes, created_at, consultation:consultations!inner(id, consultation_date, author_name, beneficiary_id, service)')
+    .eq('consultation.beneficiary_id', beneficiaryId)
+    .eq('consultation.service', 'dental')
+    .order('created_at');
+  if (error) fail(error);
+  return ((data ?? []) as unknown as (DentalAct & { consultation: unknown })[])
+    .map((a) => ({ ...a, consultation: (Array.isArray(a.consultation) ? a.consultation[0] ?? null : a.consultation) as DentalAct['consultation'] }))
+    .sort((a, b) => (a.consultation?.consultation_date ?? '').localeCompare(b.consultation?.consultation_date ?? '') || a.created_at.localeCompare(b.created_at));
+};
+
+/** What the chart shows for a tooth, from the strongest act ever recorded on it. */
+export const TOOTH_STATES = ['extracted', 'root_canal', 'filled', 'care'] as const;
+export type ToothState = (typeof TOOTH_STATES)[number];
+
+const STATE_OF_ACT: Record<string, ToothState> = {
+  extraction_simple: 'extracted',
+  extraction_surgical: 'extracted',
+  root_canal: 'root_canal',
+  filling_composite: 'filled',
+  filling_amalgam: 'filled',
+  dental_dressing: 'care',
+  abscess_drainage: 'care',
+  curettage: 'care',
+};
+
+export const toothStates = (acts: DentalAct[]) => {
+  const states = new Map<number, ToothState>();
+  for (const act of acts) {
+    const state = act.tooth ? STATE_OF_ACT[act.act_code] : undefined;
+    if (!state) continue;
+    const current = states.get(act.tooth!);
+    if (!current || TOOTH_STATES.indexOf(state) < TOOTH_STATES.indexOf(current)) states.set(act.tooth!, state);
+  }
+  return states;
+};
+
+/** Teeth in chart order, as the dentist faces the patient: upper then lower jaw. */
+export const PERMANENT_TEETH = {
+  upper: [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28],
+  lower: [48, 47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36, 37, 38],
+};
+export const MILK_TEETH = {
+  upper: [55, 54, 53, 52, 51, 61, 62, 63, 64, 65],
+  lower: [85, 84, 83, 82, 81, 71, 72, 73, 74, 75],
+};

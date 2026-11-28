@@ -429,6 +429,7 @@ export const ar: Translation = {
     openFile: "فتح الملف",
     notFound: "هذا المستفيد غير موجود.",
     tabs: {
+      dental: "الأسنان",
       info: "المعلومات",
       record: "الملف الطبي",
       visits: "الفحوص",
@@ -914,6 +915,24 @@ export const ar: Translation = {
           thyroid: "الغدة الدرقية",
         },
       },
+    },
+  },
+  dental: {
+    title: "مخطط الأسنان",
+    newConsultation: "استشارة أسنان جديدة",
+    patientRight: "يمين المريض",
+    patientLeft: "يسار المريض",
+    showMilk: "إظهار الأسنان اللبنية",
+    toothTitle: "السن {{n}}",
+    chooseTooth: "اضغط على سن لرؤية أعماله.",
+    noActTooth: "لا عمل على هذه السن.",
+    mouthActs: "أعمال على الفم كله",
+    noMouthAct: "لا أعمال من هذا النوع.",
+    states: {
+      extracted: "مخلوعة",
+      root_canal: "علاج العصب",
+      filled: "محشوة",
+      care: "علاج جارٍ",
     },
   },
   consultations: {

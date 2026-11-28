@@ -6,6 +6,7 @@ import MedicalRecordTab from './MedicalRecordTab';
 import VisitsTab from './VisitsTab';
 import ConsultationsTab from './ConsultationsTab';
 import DocumentsTab from './DocumentsTab';
+import DentalTab from './DentalTab';
 
 export interface PatientTab {
   value: string;
@@ -29,6 +30,11 @@ export const PATIENT_TABS: PatientTab[] = [
     value: 'consultations',
     visible: (can) => ['consultations', 'nursing', 'dental', 'psychology'].some((s) => can(`${s}.read`)),
     render: (b) => <ConsultationsTab beneficiary={b} />,
+  },
+  {
+    value: 'dental',
+    visible: (can) => can('dental.read'),
+    render: (b) => <DentalTab beneficiary={b} />,
   },
   {
     value: 'documents',
