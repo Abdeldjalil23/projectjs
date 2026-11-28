@@ -4,7 +4,8 @@ import type { ReactNode } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Bell, ClipboardList, FileCheck2, HeartPulse, Home, Phone, Stethoscope } from 'lucide-react';
+import { ArrowLeft, Bell, ClipboardList, FileCheck2, Home, Phone, Stethoscope } from 'lucide-react';
+import { BRAND_NAME, BrandMark } from '@/components/shared/Brand';
 import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
 import { fetchWorkerNotifications } from '@/lib/worker';
 
@@ -38,11 +39,9 @@ export const WorkerLayout = ({ title, back, children }: { title?: string; back?:
               <ArrowLeft className="h-5 w-5 rtl:rotate-180" />
             </Link>
           ) : (
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-sm bg-primary">
-              <HeartPulse className="h-5 w-5" />
-            </span>
+            <BrandMark className="h-8 w-8" slot="#141414" />
           )}
-          <p className="min-w-0 flex-1 truncate font-bold uppercase tracking-wide">{title ?? 'MedSuite'}</p>
+          <p className="min-w-0 flex-1 truncate font-bold uppercase tracking-wide">{title ?? BRAND_NAME}</p>
           <Link to="/app/notifications" className="relative rounded-sm p-2 hover:bg-white/10" aria-label={t('worker.nav.notifications')}>
             <Bell className="h-5 w-5" />
             {unread > 0 && (

@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { Eye, EyeOff, HeartPulse, KeyRound, ServerOff } from 'lucide-react';
+import { Eye, EyeOff, KeyRound, ServerOff } from 'lucide-react';
+import { BrandMark, BrandName } from '@/components/shared/Brand';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -40,11 +41,11 @@ const Frame = ({ children }: { children: React.ReactNode }) => {
         <div className="brand-pattern absolute inset-0 [--pattern-color:rgb(255_255_255/0.045)]" aria-hidden />
         <div className="relative mx-auto flex max-w-md items-center justify-between">
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-sm bg-primary">
-              <HeartPulse className="h-6 w-6" />
-            </span>
+            <BrandMark className="h-10 w-10" slot="#141414" />
             <div>
-              <p className="font-bold uppercase leading-tight tracking-wider">MedSuite</p>
+              <p className="leading-tight">
+                <BrandName />
+              </p>
               <p className="text-[11px] uppercase tracking-[0.2em] text-white/60">Sonatrach</p>
             </div>
           </div>

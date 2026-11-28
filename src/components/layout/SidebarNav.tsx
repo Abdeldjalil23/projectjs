@@ -15,11 +15,11 @@ import {
 } from '@/components/ui/sidebar';
 import { useAuth } from '@/context/AuthContext';
 import { dashboardPathFor } from '@/lib/roles';
+import { BrandMark, BrandName } from '@/components/shared/Brand';
 import {
   Home,
   FileText,
   LogOut,
-  HeartPulse,
   ClipboardCheck,
   UserCog,
   ShieldCheck,
@@ -100,12 +100,12 @@ export const SidebarNav = () => {
     <Sidebar side={rtl ? 'right' : 'left'} collapsible="icon">
       <SidebarHeader className="border-b border-sidebar-border">
         <div className="flex items-center gap-3 px-1 py-1.5 group-data-[collapsible=icon]:px-0">
-          {/* Square brand mark, after the square logo of sonatrach.com. */}
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-sm bg-primary text-primary-foreground">
-            <HeartPulse className="h-5 w-5" />
-          </span>
+          {/* The SONACARE mark: its slot takes the colour of the menu behind it. */}
+          <BrandMark className="h-8 w-8" slot="hsl(var(--sidebar-background))" />
           <div className="min-w-0 group-data-[collapsible=icon]:hidden">
-            <p className="font-heading text-base font-bold uppercase leading-tight tracking-wider text-white">MedSuite</p>
+            <p className="font-heading text-base leading-tight text-white">
+              <BrandName />
+            </p>
             <p className="truncate text-[11px] text-sidebar-foreground/70">{t('nav.portal', { role: roleName })}</p>
           </div>
         </div>

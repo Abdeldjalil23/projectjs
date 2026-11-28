@@ -1,7 +1,7 @@
 // Service worker of the workers' app (/app). The app opens without network after a first visit:
 // pages fall back to the last copy of the app, and the app's files (hashed, never changed) are
 // kept once loaded. Data always comes from the network: nothing personal is stored here.
-const CACHE = 'medsuite-worker-v1';
+const CACHE = 'medsuite-worker-v2';
 const SHELL = '/app';
 
 self.addEventListener('install', (event) => {

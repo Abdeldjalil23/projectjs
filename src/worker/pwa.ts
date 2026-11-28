@@ -17,7 +17,7 @@ export const setupWorkerPwa = () => {
   if (theme) theme.content = '#141414';
   for (const [name, content] of [
     ['apple-mobile-web-app-capable', 'yes'],
-    ['apple-mobile-web-app-title', 'MedSuite'],
+    ['apple-mobile-web-app-title', 'SONACARE'],
     ['apple-mobile-web-app-status-bar-style', 'black-translucent'],
   ]) {
     if (!document.head.querySelector(`meta[name="${name}"]`)) {
