@@ -313,6 +313,14 @@ export const en = {
       parent: 'Parent',
       other: 'Other',
     },
+    relationshipsBySex: {
+      spouse_M: "Husband",
+      spouse_F: "Wife",
+      child_M: "Son",
+      child_F: "Daughter",
+      parent_M: "Father",
+      parent_F: "Mother",
+    },
     form: {
       newTitle: 'New beneficiary',
       editTitle: 'Edit {{name}}',
@@ -1764,6 +1772,7 @@ export const en = {
     since: 'Account created on {{date}}, last used {{seen}}.',
     explain: 'Give an activation code: the worker opens the app, scans the code and chooses a password. Their dependents are included.',
     pending: 'A code is waiting to be used until {{date}}.',
+    pendingReset: "A code to change the password is waiting to be used until {{date}}.",
     createCode: 'Create an activation code',
     newCode: 'New code (forgotten password)',
     close: 'Close the access',

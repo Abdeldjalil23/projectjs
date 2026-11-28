@@ -310,6 +310,14 @@ export const ar: Translation = {
       parent: 'أحد الأصول',
       other: 'آخر',
     },
+    relationshipsBySex: {
+      spouse_M: "زوج",
+      spouse_F: "زوجة",
+      child_M: "ابن",
+      child_F: "ابنة",
+      parent_M: "أب",
+      parent_F: "أم",
+    },
     form: {
       newTitle: 'مستفيد جديد',
       editTitle: 'تعديل {{name}}',
@@ -1760,6 +1768,7 @@ export const ar: Translation = {
     since: 'أُنشئ الحساب يوم {{date}}، آخر استعمال: {{seen}}.',
     explain: 'سلّم رمز تفعيل: يفتح العامل التطبيق ويمسح الرمز ويختار كلمة مروره. ذوو حقوقه مشمولون.',
     pending: 'رمز ينتظر الاستعمال إلى غاية {{date}}.',
+    pendingReset: "رمز لتغيير كلمة المرور ينتظر الاستعمال إلى غاية {{date}}.",
     createCode: 'إنشاء رمز تفعيل',
     newCode: 'رمز جديد (كلمة مرور منسية)',
     close: 'إغلاق الدخول',
