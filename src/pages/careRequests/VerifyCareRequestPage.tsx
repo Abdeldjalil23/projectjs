@@ -6,7 +6,8 @@ import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { CircleCheck, CircleX, Clock, HeartPulse, ShieldCheck, ShieldQuestion } from 'lucide-react';
+import { CircleCheck, CircleX, Clock, ShieldCheck, ShieldQuestion } from 'lucide-react';
+import { BrandMark, BrandName } from '@/components/shared/Brand';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -60,11 +61,11 @@ export const VerifyCareRequestPage = () => {
         <div className="brand-pattern absolute inset-0 [--pattern-color:rgb(255_255_255/0.045)]" aria-hidden />
         <div className="relative mx-auto flex max-w-xl items-center justify-between gap-3 px-4 py-4">
           <div className="flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-sm bg-primary">
-              <HeartPulse className="h-5 w-5" />
-            </span>
+            <BrandMark className="h-9 w-9" slot="#141414" />
             <div>
-              <p className="font-bold uppercase leading-tight tracking-wider">MedSuite</p>
+              <p className="leading-tight">
+                <BrandName />
+              </p>
               <p className="text-[11px] uppercase tracking-[0.2em] text-white/60">Sonatrach</p>
             </div>
           </div>

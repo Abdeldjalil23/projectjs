@@ -1,9 +1,10 @@
-// LoginScreen component for Sonatrach MedSuite
+// LoginScreen component for SONACARE (Sonatrach)
 import { useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { HeartPulse, ServerOff } from 'lucide-react';
+import { ServerOff } from 'lucide-react';
+import { BrandMark, BrandName } from '@/components/shared/Brand';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -62,11 +63,11 @@ export const LoginScreen = () => {
         <div className="absolute inset-x-0 bottom-0 h-1 bg-primary lg:inset-x-auto lg:end-0 lg:top-0 lg:h-auto lg:w-1" aria-hidden />
 
         <div className="relative flex items-center gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-sm bg-primary">
-            <HeartPulse className="h-6 w-6" />
-          </span>
+          <BrandMark className="h-11 w-11" slot="#141414" />
           <div>
-            <p className="text-lg font-bold uppercase leading-tight tracking-wider">MedSuite</p>
+            <p className="text-lg leading-tight">
+              <BrandName />
+            </p>
             <p className="text-xs uppercase tracking-[0.2em] text-white/60">Sonatrach</p>
           </div>
         </div>

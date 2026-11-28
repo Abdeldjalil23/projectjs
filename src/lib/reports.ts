@@ -123,8 +123,8 @@ export const periodLabel = (type: ReportType, from: string, lang: string) => {
 export const reportFileName = (type: ReportType, from: string) => {
   const d = new Date(`${from}T00:00:00`);
   return type === 'cms'
-    ? `MedSuite_Rapport_CMS_${from.slice(0, 7)}.xlsx`
-    : `MedSuite_Consolidation_${d.getFullYear()}-T${Math.floor(d.getMonth() / 3) + 1}.xlsx`;
+    ? `SONACARE_Rapport_CMS_${from.slice(0, 7)}.xlsx`
+    : `SONACARE_Consolidation_${d.getFullYear()}-T${Math.floor(d.getMonth() / 3) + 1}.xlsx`;
 };
 
 /** Numbers in the report language, for the printed version. */

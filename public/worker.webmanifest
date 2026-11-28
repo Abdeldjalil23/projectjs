@@ -1,6 +1,6 @@
 {
-  "name": "MedSuite — Espace travailleur",
-  "short_name": "MedSuite",
+  "name": "SONACARE — Espace travailleur",
+  "short_name": "SONACARE",
   "description": "Demandes de prise en charge, médecins conventionnés et rendez-vous du Centre de Médecine du Travail.",
   "id": "/app",
   "start_url": "/app",
