@@ -437,6 +437,7 @@ export const fr: Translation = {
     openFile: "Ouvrir le dossier",
     notFound: "Ce bénéficiaire est introuvable.",
     tabs: {
+      dental: "Dents",
       social: "Social",
       info: "Informations",
       record: "Dossier médical",
@@ -923,6 +924,24 @@ export const fr: Translation = {
           thyroid: "Thyroïde",
         },
       },
+    },
+  },
+  dental: {
+    title: "Schéma dentaire",
+    newConsultation: "Nouvelle consultation dentaire",
+    patientRight: "Droite du patient",
+    patientLeft: "Gauche du patient",
+    showMilk: "Afficher les dents de lait",
+    toothTitle: "Dent {{n}}",
+    chooseTooth: "Cliquez sur une dent pour voir ses actes.",
+    noActTooth: "Aucun acte sur cette dent.",
+    mouthActs: "Actes sur l'ensemble de la bouche",
+    noMouthAct: "Aucun acte de ce type.",
+    states: {
+      extracted: "Extraite",
+      root_canal: "Traitement canalaire",
+      filled: "Obturée",
+      care: "Soins en cours",
     },
   },
   social: {
