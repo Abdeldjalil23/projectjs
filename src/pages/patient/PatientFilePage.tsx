@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, HardHat } from 'lucide-react';
 import AppLayout from '@/components/layout/AppLayout';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -15,6 +15,8 @@ import { BeneficiaryDetails, Category, PersonRef, ageOn, fetchBeneficiary } from
 import BeneficiaryInfo from '@/pages/beneficiaries/BeneficiaryInfo';
 import BeneficiaryDialog from '@/pages/beneficiaries/BeneficiaryDialog';
 import BeneficiaryNumber from '@/pages/beneficiaries/BeneficiaryNumber';
+import { useActiveConditions } from './ChronicSection';
+import { conditionLabel } from '@/lib/chronic';
 import { WORKER_CATEGORIES } from '@/lib/workerAccess';
 import WorkerAccessCard from './WorkerAccessCard';
 import { PATIENT_TABS } from './tabs';
@@ -23,6 +25,25 @@ type DialogState =
   | { mode: 'create'; preset: { category: Category; holder: PersonRef; company?: string | null } }
   | { mode: 'edit'; beneficiary: BeneficiaryDetails }
   | null;
+
+/** The chronic diseases still followed, as a reminder at the top of the file (medical roles only). */
+const ChronicReminder = ({ beneficiaryId }: { beneficiaryId: string }) => {
+  const { t, i18n } = useTranslation();
+  const { can } = useAuth();
+  const { conditions, catalogue } = useActiveConditions(beneficiaryId, can('medical_records.read'));
+  if (conditions.length === 0) return null;
+  return (
+    <div className="flex w-full flex-wrap items-center gap-1.5" data-testid="chronic-reminder">
+      <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t('chronic.reminder')}</span>
+      {conditions.map((c) => (
+        <Badge key={c.id} variant="outline" className="gap-1 border-primary/40 bg-primary/5 font-normal">
+          {c.work_restriction && <HardHat className="h-3 w-3 text-amber-600" aria-label={t('chronic.fields.restriction')} />}
+          {conditionLabel(c, catalogue, i18n.language)}
+        </Badge>
+      ))}
+    </div>
+  );
+};
 
 export const PatientFilePage = () => {
   const { t } = useTranslation();
@@ -73,6 +94,7 @@ export const PatientFilePage = () => {
                     .join(' · ')}
                 </span>
                 {!b.active && <Badge variant="secondary">{t('common.inactive')}</Badge>}
+                <ChronicReminder beneficiaryId={b.id} />
               </CardContent>
             </Card>
 

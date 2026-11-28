@@ -29,6 +29,7 @@ import {
   FileStack,
   Pill,
   SlidersHorizontal,
+  ListTree,
   HandHeart,
   Stethoscope,
 } from 'lucide-react';
@@ -61,6 +62,7 @@ const ITEMS: MenuItem[] = [
   { label: 'staffAccounts', icon: UserCog, url: '/admin/accounts', permission: 'users.manage' },
   { label: 'rolesPermissions', icon: ShieldCheck, url: '/admin/roles', permission: 'roles.manage' },
   { label: 'centreSettings', icon: SlidersHorizontal, url: '/admin/settings', permission: 'settings.manage' },
+  { label: 'catalogues', icon: ListTree, url: '/admin/catalogues', permission: 'catalogues.manage' },
 ];
 
 // Menu entries in capitals, as in the menu of sonatrach.com; the open page is marked by a bar and
