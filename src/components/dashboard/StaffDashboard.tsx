@@ -5,7 +5,7 @@ import type { ComponentType, ReactNode, SVGProps } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { CalendarCheck, CalendarClock, CalendarX, ClipboardCheck, Contact, FileStack, Stethoscope } from 'lucide-react';
+import { CalendarCheck, CalendarClock, CalendarX, ClipboardCheck, Contact, FileStack, HandHeart, Siren, Stethoscope } from 'lucide-react';
 import AppLayout from '@/components/layout/AppLayout';
 import AccountsOverview from '@/components/dashboard/AccountsOverview';
 import MedicinesOverview from '@/pages/medicines/MedicinesOverview';
@@ -19,6 +19,7 @@ import { fetchAccounts } from '@/lib/accounts';
 import { personLabel } from '@/lib/beneficiaries';
 import { countPendingCareRequests } from '@/lib/careRequests';
 import { countRequestedAppointments } from '@/lib/appointments';
+import { countActiveCases } from '@/lib/socialCases';
 import { SERVICES, SERVICE_PERMISSION } from '@/lib/consultations';
 import {
   DAY_LIST_LIMIT,
@@ -150,6 +151,9 @@ export const StaffDashboard = () => {
   const appointmentRequests = useQuery({ queryKey: ['dashboard', 'appointment-requests'], queryFn: countRequestedAppointments, enabled: booksAppointments });
 
   /** A figure, "…" while it loads and "—" when it could not be read. */
+  const seesSocial = can('social_cases.read');
+  const social = useQuery({ queryKey: ['dashboard', 'social'], queryFn: countActiveCases, enabled: seesSocial });
+
   const figure = (q: { isLoading: boolean; isError: boolean; data?: number }) =>
     q.isLoading ? '…' : q.isError || q.data === undefined ? '—' : number(q.data);
   const listFigure = (q: { isLoading: boolean; isError: boolean; data?: unknown[] }) =>
@@ -199,6 +203,12 @@ export const StaffDashboard = () => {
           )}
           {booksAppointments && (
             <StatTile icon={CalendarClock} label={t('dashboard.tiles.appointmentRequests')} value={figure(appointmentRequests)} to="/appointments?tab=requests" />
+          )}
+          {seesSocial && (
+            <StatTile icon={HandHeart} label={t('dashboard.tiles.socialActive')} value={figure({ ...social, data: social.data?.active })} to="/social-cases" />
+          )}
+          {seesSocial && (
+            <StatTile icon={Siren} label={t('dashboard.tiles.socialUrgent')} value={figure({ ...social, data: social.data?.urgent })} to="/social-cases" />
           )}
         </div>
 

@@ -26,12 +26,14 @@ const PatientFilePage = lazy(() => import("./pages/patient/PatientFilePage"));
 const VisitSchedulePage = lazy(() => import("./pages/visits/VisitSchedulePage"));
 const VisitCertificatePage = lazy(() => import("./pages/visits/VisitCertificatePage"));
 const AppointmentsPage = lazy(() => import("./pages/appointments/AppointmentsPage"));
+const ConsultationsPage = lazy(() => import("./pages/consultations/ConsultationsPage"));
 const DocumentsPage = lazy(() => import("./pages/documents/DocumentsPage"));
 const DocumentPrintPage = lazy(() => import("./pages/documents/DocumentPrintPage"));
 const MedicinesPage = lazy(() => import("./pages/medicines/MedicinesPage"));
 const CareRequestsPage = lazy(() => import("./pages/careRequests/CareRequestsPage"));
 const CareRequestPrintPage = lazy(() => import("./pages/careRequests/CareRequestPrintPage"));
 const VerifyCareRequestPage = lazy(() => import("./pages/careRequests/VerifyCareRequestPage"));
+const SocialCasesPage = lazy(() => import("./pages/social/SocialCasesPage"));
 const ReportsPage = lazy(() => import("./pages/reports/ReportsPage"));
 const ReportPrintPage = lazy(() => import("./pages/reports/ReportPrintPage"));
 const WorkerApp = lazy(() => import("./worker/WorkerApp"));
@@ -45,13 +47,15 @@ const DENTIST: UserRole[] = ["dentist"];
 // Pages shared by every staff workspace; the permission decides who may open them.
 const STAFF: UserRole[] = ["admin", "doctor", "dentist", "social"];
 
+const CONSULTATION_READ = ["consultations.read", "nursing.read", "dental.read", "psychology.read"];
+
 // Sends "/" to the dashboard of the logged-in role.
 const HomeRedirect = () => {
   const { userRole } = useAuth();
   return <Navigate to={dashboardPathFor(userRole)} replace />;
 };
 
-const protectedRoutes: { path: string; element: JSX.Element; roles?: UserRole[]; permission?: string }[] = [
+const protectedRoutes: { path: string; element: JSX.Element; roles?: UserRole[]; permission?: string | string[] }[] = [
   { path: "/", element: <HomeRedirect /> },
   { path: "/settings", element: <SettingsPage /> },
 
@@ -70,6 +74,8 @@ const protectedRoutes: { path: string; element: JSX.Element; roles?: UserRole[];
   { path: "/visits", element: <VisitSchedulePage />, roles: STAFF, permission: "appointments.read" },
   { path: "/appointments", element: <AppointmentsPage />, roles: STAFF, permission: "appointments.read" },
   { path: "/visits/:id/certificate", element: <VisitCertificatePage />, roles: STAFF, permission: "visits.read" },
+  // Consultations of every service the account may read.
+  { path: "/consultations", element: <ConsultationsPage />, roles: STAFF, permission: CONSULTATION_READ },
   { path: "/documents", element: <DocumentsPage />, roles: STAFF, permission: "documents.read" },
   { path: "/documents/:id/print", element: <DocumentPrintPage />, roles: STAFF, permission: "documents.read" },
   { path: "/medicines", element: <MedicinesPage />, roles: STAFF, permission: "medicines.read" },
@@ -77,6 +83,9 @@ const protectedRoutes: { path: string; element: JSX.Element; roles?: UserRole[];
   // Care coverage requests (phase 3). Accounts that may only make requests see the page too.
   { path: "/care-requests", element: <CareRequestsPage />, roles: STAFF, permission: "care_requests.read" },
   { path: "/care-requests/:id/print", element: <CareRequestPrintPage />, roles: STAFF, permission: "care_requests.read" },
+
+  // The social worker's case files: confidential, only for social_cases.read.
+  { path: "/social-cases", element: <SocialCasesPage />, roles: STAFF, permission: "social_cases.read" },
 
   // Activity reports (phase 4): counts only, from what is recorded.
   { path: "/reports", element: <ReportsPage />, roles: STAFF, permission: "reports.read" },
