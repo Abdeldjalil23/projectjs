@@ -5,14 +5,17 @@ export const ReportTableView = ({
   table,
   formatNumber,
   print = false,
+  wide = false,
 }: {
   table: ReportTable;
   formatNumber: (n: number) => string;
   print?: boolean;
+  /** On the printed sheet, the table spans both columns. */
+  wide?: boolean;
 }) => {
   const cell = print ? 'border border-gray-500 px-2 py-1' : 'border px-3 py-2';
   return (
-    <section className={print ? 'report-block mt-4' : 'space-y-2'} data-table={table.id}>
+    <section className={print ? `report-block mt-4 ${wide ? 'lg:col-span-2 print:col-span-2' : ''}` : 'space-y-2'} data-table={table.id}>
       <h3 className={print ? 'mb-1 text-[12px] font-bold uppercase' : 'flex items-center gap-2 text-sm font-bold uppercase tracking-wide'}>
         {!print && <span className="h-4 w-1 rounded-full bg-primary" aria-hidden />}
         {table.title}

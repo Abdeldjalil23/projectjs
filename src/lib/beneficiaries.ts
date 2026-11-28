@@ -32,6 +32,17 @@ export interface PersonRef {
 }
 
 /** "Last First · number", as shown in pickers and links. */
+/**
+ * Relationship of a dependent to the worker, in the words that fit the person's sex when it is
+ * known (زوجة, Fils…), else the neutral word (زوج(ة), Enfant…).
+ */
+export const relationshipLabel = (t: (key: string) => string, relationship: string, sex?: string | null) =>
+  sex === 'M' || sex === 'F'
+    ? relationship === 'other'
+      ? t('beneficiaries.relationships.other')
+      : t(`beneficiaries.relationshipsBySex.${relationship}_${sex}`)
+    : t(`beneficiaries.relationships.${relationship}`);
+
 export const personLabel = (p: PersonRef) =>
   `${p.last_name} ${p.first_name}${p.external_id ? ` · ${p.external_id}` : ''}`;
 

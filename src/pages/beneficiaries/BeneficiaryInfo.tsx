@@ -15,6 +15,7 @@ import {
   fetchDependents,
   isDependent,
   personLabel,
+  relationshipLabel,
   setBeneficiaryActive,
 } from '@/lib/beneficiaries';
 import BeneficiaryNumber from './BeneficiaryNumber';
@@ -77,7 +78,7 @@ export const BeneficiaryInfo = ({ beneficiary: b, onOpen, onEdit, onAddDependent
               '—'
             ),
           ],
-          [t('beneficiaries.form.relationship'), b.relationship ? t(`beneficiaries.relationships.${b.relationship}`) : '—'],
+          [t('beneficiaries.form.relationship'), b.relationship ? relationshipLabel(t, b.relationship, b.sex) : '—'],
         ] as [string, React.ReactNode][])
       : []),
     [t('beneficiaries.form.company'), b.company ?? '—'],
@@ -149,7 +150,7 @@ export const BeneficiaryInfo = ({ beneficiary: b, onOpen, onEdit, onAddDependent
                     </span>
                     <span className="text-muted-foreground">
                       {[
-                        d.relationship ? t(`beneficiaries.relationships.${d.relationship}`) : null,
+                        d.relationship ? relationshipLabel(t, d.relationship, d.sex) : null,
                         d.birth_date ? t('beneficiaries.years', { age: ageOn(d.birth_date) }) : null,
                       ]
                         .filter(Boolean)

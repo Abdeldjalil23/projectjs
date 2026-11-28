@@ -314,6 +314,14 @@ export const fr: Translation = {
       parent: 'Ascendant',
       other: 'Autre',
     },
+    relationshipsBySex: {
+      spouse_M: "Conjoint",
+      spouse_F: "Conjointe",
+      child_M: "Fils",
+      child_F: "Fille",
+      parent_M: "Père",
+      parent_F: "Mère",
+    },
     form: {
       newTitle: 'Nouveau bénéficiaire',
       editTitle: 'Modifier {{name}}',
@@ -1764,6 +1772,7 @@ export const fr: Translation = {
     since: 'Compte créé le {{date}}, dernière utilisation : {{seen}}.',
     explain: "Remettez un code d'activation : le travailleur ouvre l'application, scanne le code et choisit son mot de passe. Ses ayants droit sont inclus.",
     pending: "Un code attend d'être utilisé jusqu'au {{date}}.",
+    pendingReset: "Un code pour changer le mot de passe attend d'être utilisé jusqu'au {{date}}.",
     createCode: "Créer un code d'activation",
     newCode: 'Nouveau code (mot de passe oublié)',
     close: "Fermer l'accès",

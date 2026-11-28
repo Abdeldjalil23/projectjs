@@ -64,7 +64,11 @@ export const WorkerAccessCard = ({ beneficiaryId }: { beneficiaryId: string }) =
                 ? t('workerAccess.since', { date: formatDate(a.created_at), seen: a.last_seen_at ? formatDate(a.last_seen_at) : '—' })
                 : t('workerAccess.explain')}
             </p>
-            {a?.pending_until && <p className="text-muted-foreground">{t('workerAccess.pending', { date: formatDate(a.pending_until) })}</p>}
+            {a?.pending_until && (
+              <p className="text-muted-foreground">
+                {t(a.has_account ? 'workerAccess.pendingReset' : 'workerAccess.pending', { date: formatDate(a.pending_until) })}
+              </p>
+            )}
             <div className="flex flex-wrap gap-2">
               <Button size="sm" onClick={() => issue.mutate()} disabled={issue.isPending}>
                 <KeyRound className="me-1 h-4 w-4" />

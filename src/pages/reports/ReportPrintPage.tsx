@@ -20,6 +20,8 @@ const PRINT_CSS = `
 `;
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+/** Tables with more columns than this take the whole width of the sheet. */
+const WIDE_FROM = 6;
 
 export const ReportPrintPage = () => {
   const navigate = useNavigate();
@@ -86,9 +88,11 @@ export const ReportPrintPage = () => {
           <h1 className="my-3 text-center text-base font-bold uppercase">
             {t(`reports.titles.${type}`)} — {periodLabel(type, from, lang)}
           </h1>
-          <div className="columns-1 gap-6 lg:columns-2 print:columns-2">
+          {/* Narrow tables side by side; a table of more than five columns (acts, documents,
+              contracted doctors) takes the whole width so its columns never spill over. */}
+          <div className="grid grid-cols-1 items-start gap-x-6 lg:grid-cols-2 print:grid-cols-2">
             {tables.map((table) => (
-              <ReportTableView key={table.id} table={table} formatNumber={number} print />
+              <ReportTableView key={table.id} table={table} formatNumber={number} print wide={table.columns.length > WIDE_FROM} />
             ))}
           </div>
           <footer className="mt-6 flex justify-between gap-4 text-[10px] text-gray-600">
