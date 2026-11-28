@@ -33,6 +33,7 @@ const MedicinesPage = lazy(() => import("./pages/medicines/MedicinesPage"));
 const CareRequestsPage = lazy(() => import("./pages/careRequests/CareRequestsPage"));
 const CareRequestPrintPage = lazy(() => import("./pages/careRequests/CareRequestPrintPage"));
 const VerifyCareRequestPage = lazy(() => import("./pages/careRequests/VerifyCareRequestPage"));
+const SocialCasesPage = lazy(() => import("./pages/social/SocialCasesPage"));
 const ReportsPage = lazy(() => import("./pages/reports/ReportsPage"));
 const ReportPrintPage = lazy(() => import("./pages/reports/ReportPrintPage"));
 const WorkerApp = lazy(() => import("./worker/WorkerApp"));
@@ -82,6 +83,9 @@ const protectedRoutes: { path: string; element: JSX.Element; roles?: UserRole[];
   // Care coverage requests (phase 3). Accounts that may only make requests see the page too.
   { path: "/care-requests", element: <CareRequestsPage />, roles: STAFF, permission: "care_requests.read" },
   { path: "/care-requests/:id/print", element: <CareRequestPrintPage />, roles: STAFF, permission: "care_requests.read" },
+
+  // The social worker's case files: confidential, only for social_cases.read.
+  { path: "/social-cases", element: <SocialCasesPage />, roles: STAFF, permission: "social_cases.read" },
 
   // Activity reports (phase 4): counts only, from what is recorded.
   { path: "/reports", element: <ReportsPage />, roles: STAFF, permission: "reports.read" },

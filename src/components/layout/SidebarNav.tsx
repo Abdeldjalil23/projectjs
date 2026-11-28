@@ -29,6 +29,7 @@ import {
   FileStack,
   Pill,
   SlidersHorizontal,
+  HandHeart,
   Stethoscope,
 } from 'lucide-react';
 
@@ -54,6 +55,7 @@ const ITEMS: MenuItem[] = [
   { label: 'appointments', icon: CalendarClock, url: '/appointments', permission: 'appointments.read' },
   { label: 'documents', icon: FileStack, url: '/documents', permission: 'documents.read' },
   { label: 'medicines', icon: Pill, url: '/medicines', permission: 'medicines.read' },
+  { label: 'socialCases', icon: HandHeart, url: '/social-cases', permission: 'social_cases.read' },
   { label: 'careRequests', icon: ClipboardCheck, url: '/care-requests', permission: 'care_requests.read' },
   { label: 'reports', icon: FileText, url: '/reports', permission: 'reports.read' },
   { label: 'staffAccounts', icon: UserCog, url: '/admin/accounts', permission: 'users.manage' },
