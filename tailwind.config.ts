@@ -77,9 +77,17 @@ export default {
 				}
 			},
 			borderRadius: {
+				// Cards and panels: rounder than the controls inside them.
+				card: '1.375rem',
 				lg: 'var(--radius)',
 				md: 'calc(var(--radius) - 2px)',
 				sm: 'calc(var(--radius) - 4px)'
+			},
+			boxShadow: {
+				// A soft, warm shadow under cards; a deeper one for what floats (menus, the side menu).
+				soft: '0 1px 2px rgb(40 24 8 / 0.04), 0 18px 40px -22px rgb(40 24 8 / 0.18)',
+				float: '0 30px 60px -30px rgb(0 0 0 / 0.45)',
+				glow: '0 12px 24px -10px hsl(var(--brand) / 0.85)',
 			},
 			keyframes: {
 				'accordion-down': {

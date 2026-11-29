@@ -4,7 +4,8 @@ import { supabase } from '@/lib/supabase';
 import i18n from '@/i18n';
 import type { DocType, Nature, Service } from '@/lib/consultations';
 import type { PersonRef } from '@/lib/beneficiaries';
-import type { VisitType } from '@/lib/visits';
+import { centreParts } from '@/lib/appointments';
+import { type VisitType, addDays, addMonths } from '@/lib/visits';
 
 /** Most rows shown in a list of the day; the counts above them stay exact. */
 export const DAY_LIST_LIMIT = 200;
@@ -119,4 +120,88 @@ export const countDueVisits = async (day: string) => {
   });
   if (error) fail(error);
   return ((data ?? []) as { appointment_id: string | null }[]).filter((v) => !v.appointment_id).length;
+};
+
+/** Rows of a query read page after page: the server sends at most 1000 at a time. */
+const readAll = async <T>(
+  page: (from: number, to: number) => PromiseLike<{ data: unknown[] | null; error: { message?: string } | null }>,
+  max = 10_000,
+): Promise<T[]> => {
+  const rows: T[] = [];
+  for (let from = 0; from < max; from += 1000) {
+    const { data, error } = await page(from, from + 999);
+    if (error) fail(error);
+    rows.push(...((data ?? []) as T[]));
+    if (!data || data.length < 1000) break;
+  }
+  return rows;
+};
+
+export interface DailyActivity {
+  /** One entry per day, oldest first, ending on the day asked for. */
+  days: { date: string; count: number }[];
+  /** Consultations of the same number of days just before, to compare. */
+  previousTotal: number;
+}
+
+/** Consultations recorded on each of the last days (in the services the account may read). */
+export const fetchDailyConsultations = async (day: string, length = 7): Promise<DailyActivity> => {
+  const dates = Array.from({ length }, (_, i) => addDays(day, i - length + 1));
+  const head = () => client().from('consultations').select('id', { count: 'exact', head: true });
+  const [counts, previousTotal] = await Promise.all([
+    Promise.all(dates.map((date) => count(head().eq('consultation_date', date)))),
+    count(head().gte('consultation_date', addDays(day, -2 * length + 1)).lte('consultation_date', addDays(day, -length))),
+  ]);
+  return { days: dates.map((date, i) => ({ date, count: counts[i] })), previousTotal };
+};
+
+export interface HourlyActivity {
+  /** For each service, 24 numbers: consultations at each hour of the centre, on average per working day. */
+  byService: Map<Service, number[]>;
+  /** Days with at least one consultation in the span read. */
+  workingDays: number;
+}
+
+/** When in the day consultations are recorded, by service, over the last weeks. */
+export const fetchHourlyConsultations = async (day: string, span = 28): Promise<HourlyActivity> => {
+  const rows = await readAll<{ service: Service; created_at: string; consultation_date: string }>((from, to) =>
+    client()
+      .from('consultations')
+      .select('service, created_at, consultation_date')
+      .gte('consultation_date', addDays(day, -span + 1))
+      .lte('consultation_date', day)
+      .order('created_at')
+      .range(from, to),
+  );
+  const workingDays = new Set(rows.map((r) => r.consultation_date)).size;
+  const byService = new Map<Service, number[]>();
+  for (const r of rows) {
+    const hour = Number(centreParts(r.created_at).time.slice(0, 2));
+    const hours = byService.get(r.service) ?? Array<number>(24).fill(0);
+    hours[hour] += 1;
+    byService.set(r.service, hours);
+  }
+  for (const [service, hours] of byService) byService.set(service, hours.map((n) => n / Math.max(1, workingDays)));
+  return { byService, workingDays };
+};
+
+export interface MonthVisit {
+  scheduled_on: string;
+  status: string;
+}
+
+/** Medical visits planned in a month (YYYY-MM), cancelled ones left out. */
+export const fetchMonthVisits = async (month: string): Promise<MonthVisit[]> => {
+  const first = `${month}-01`;
+  const last = addDays(addMonths(first, 1), -1);
+  return readAll<MonthVisit>((from, to) =>
+    client()
+      .from('visit_appointments')
+      .select('scheduled_on, status')
+      .gte('scheduled_on', first)
+      .lte('scheduled_on', last)
+      .neq('status', 'cancelled')
+      .order('scheduled_on')
+      .range(from, to),
+  );
 };

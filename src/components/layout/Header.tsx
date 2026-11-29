@@ -27,23 +27,24 @@ export const Header = ({ title }: HeaderProps) => {
   const pageTitle = title;
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between border-b bg-card/95 backdrop-blur px-4">
+    // Over the page rather than on a white band: the page shows through, blurred, when it scrolls.
+    <header className="sticky top-0 z-30 flex h-[4.5rem] w-full items-center justify-between gap-3 bg-background/80 px-4 backdrop-blur-md md:px-6">
       <div className="flex min-w-0 items-center gap-3">
-        <SidebarTrigger aria-label={t('nav.toggleSidebar')} className="rtl:-scale-x-100" />
+        <SidebarTrigger aria-label={t('nav.toggleSidebar')} className="h-10 w-10 rounded-full bg-card shadow-soft hover:bg-card hover:text-primary rtl:-scale-x-100" />
         {/* Page title in capitals with a short bar under it, as the headings of sonatrach.com. */}
         <div className="min-w-0">
-          <h1 className="truncate text-base font-bold uppercase leading-tight tracking-wide md:text-lg">{pageTitle}</h1>
-          <span className="title-bar mt-1" aria-hidden />
+          <h1 className="truncate text-base font-bold uppercase leading-tight tracking-[0.05em] md:text-xl">{pageTitle}</h1>
+          <span className="title-bar mt-1.5" aria-hidden />
         </div>
       </div>
 
-      <div className="flex items-center gap-2 md:gap-4">
-        <LanguageSwitcher />
+      <div className="flex items-center gap-2 md:gap-3">
+        <LanguageSwitcher className="h-10 w-10 rounded-full bg-card shadow-soft hover:bg-card hover:text-primary" />
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="rounded-full">
-              <Avatar className="h-8 w-8">
+            <Button variant="ghost" size="icon" className="h-10 w-10 rounded-full p-0 shadow-soft">
+              <Avatar className="h-10 w-10">
                 <AvatarFallback className="bg-foreground text-xs font-bold text-white">
                   {initials}
                 </AvatarFallback>
