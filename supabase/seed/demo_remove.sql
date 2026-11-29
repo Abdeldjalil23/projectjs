@@ -18,6 +18,8 @@ declare
   v_people uuid[];
   v_staff  uuid[];
   v_marked boolean := to_regnamespace('demo') is not null;
+  -- Everything that goes, to clear the audit log afterwards.
+  v_gone   text[];
 begin
   select coalesce(array_agg(id), '{}') into v_people from public.beneficiaries where source = 'demo';
   select coalesce(array_agg(id), '{}') into v_staff from public.profiles where staff_id like 'demo.%';
@@ -29,14 +31,12 @@ begin
     return;
   end if;
 
-  -- Everything that goes, kept to clear the audit log afterwards.
-  create temporary table demo_gone (id text primary key) on commit drop;
-  insert into demo_gone select unnest(v_people)::text on conflict do nothing;
-  insert into demo_gone select unnest(v_staff)::text on conflict do nothing;
-  insert into demo_gone select id::text from public.consultations where beneficiary_id = any (v_people) on conflict do nothing;
-  insert into demo_gone select id::text from public.social_cases where beneficiary_id = any (v_people) on conflict do nothing;
+  v_gone := array(select unnest(v_people)::text
+                   union select unnest(v_staff)::text
+                   union select id::text from public.consultations where beneficiary_id = any (v_people)
+                   union select id::text from public.social_cases where beneficiary_id = any (v_people));
   if v_marked then
-    insert into demo_gone select id::text from demo.records on conflict do nothing;
+    v_gone := v_gone || array(select id::text from demo.records);
   end if;
 
   -- The app accounts of the demo workers, if the app was activated (their notifications follow).
@@ -44,10 +44,9 @@ begin
   delete from public.worker_invitations where beneficiary_id = any (v_people);
 
   -- Social service.
-  delete from public.social_programme_participants
-   where beneficiary_id = any (v_people)
-      or (v_marked and programme_id in (select id from demo.records where kind = 'social_programmes'));
+  delete from public.social_programme_participants where beneficiary_id = any (v_people);
   if v_marked then
+    delete from public.social_programme_participants where programme_id in (select id from demo.records where kind = 'social_programmes');
     delete from public.social_programmes where id in (select id from demo.records where kind = 'social_programmes');
     delete from public.social_resources where id in (select id from demo.records where kind = 'social_resources');
   end if;
@@ -101,12 +100,12 @@ begin
 
   -- The trail of the demonstration in the audit log, the deletions above included.
   delete from public.audit_log a
-   where a.record_id in (select id from demo_gone)
-      or coalesce(a.new_data, a.old_data) ->> 'beneficiary_id' in (select id from demo_gone)
-      or coalesce(a.new_data, a.old_data) ->> 'consultation_id' in (select id from demo_gone)
-      or coalesce(a.new_data, a.old_data) ->> 'case_id' in (select id from demo_gone)
-      or coalesce(a.new_data, a.old_data) ->> 'programme_id' in (select id from demo_gone)
-      or coalesce(a.new_data, a.old_data) ->> 'medicine_id' in (select id from demo_gone);
+   where a.record_id = any (v_gone)
+      or coalesce(a.new_data, a.old_data) ->> 'beneficiary_id' = any (v_gone)
+      or coalesce(a.new_data, a.old_data) ->> 'consultation_id' = any (v_gone)
+      or coalesce(a.new_data, a.old_data) ->> 'case_id' = any (v_gone)
+      or coalesce(a.new_data, a.old_data) ->> 'programme_id' = any (v_gone)
+      or coalesce(a.new_data, a.old_data) ->> 'medicine_id' = any (v_gone);
 
   drop schema if exists demo cascade;
 end
