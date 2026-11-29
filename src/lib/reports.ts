@@ -1,14 +1,18 @@
-// Activity reports (phase 4): the monthly report of the CMS and the quarterly consolidation of
-// occupational medicine. The server returns counts only (report_cms / report_occupational in
-// supabase/migrations/20261128000001_reports.sql); this file lays them out as tables, the same
-// tables for the screen, the printed / PDF version and the Excel file.
+// Activity reports (phase 4): the monthly report of the CMS, the quarterly consolidation of
+// occupational medicine, and the activity report of the social service (for a month, a quarter or a
+// year). The server returns counts only (report_cms / report_occupational in
+// supabase/migrations/20261128000001_reports.sql, report_social in 20261203000001_social_services.sql);
+// this file lays them out as tables, the same tables for the screen, the printed / PDF version and
+// the Excel file.
 import type { TFunction } from 'i18next';
 import { supabase } from '@/lib/supabase';
 import i18n from '@/i18n';
 import { ACTS } from '@/lib/consultations';
 import { formatNumber, intlLocale } from '@/lib/format';
+import { CASE_CATEGORIES, NOTE_KINDS } from '@/lib/socialCases';
+import { PROGRAMME_KINDS } from '@/lib/socialProgrammes';
 
-export const REPORT_TYPES = ['cms', 'occupational'] as const;
+export const REPORT_TYPES = ['cms', 'occupational', 'social'] as const;
 export type ReportType = (typeof REPORT_TYPES)[number];
 
 /** Columns of the CMS reports. Contracted companies' workers and their dependents share one. */
@@ -54,7 +58,37 @@ export interface OccupationalData {
   vaccinations: { vaccine: string; persons: number; doses: number }[];
 }
 
-export type ReportData = { type: 'cms'; data: CmsData } | { type: 'occupational'; data: OccupationalData };
+interface Rated {
+  /** Ratings given, those of 4 or 5, and their average (1 to 5). */
+  rated: number;
+  satisfied: number;
+  satisfaction: number | null;
+}
+
+export interface SocialData {
+  from: string;
+  to: string;
+  cases: Rated & {
+    opened: number;
+    urgent: number;
+    closed: number;
+    followed: number;
+    persons: number;
+    open_at_end: number;
+    avg_days: number | null;
+  };
+  opened: (ByCategory & { reason: string })[];
+  actions: (ByCategory & { kind: string })[];
+  programmes: (Rated & { kind: string; programmes: number; registered: number; attended: number; absent: number })[];
+  programmes_cancelled: number;
+}
+
+export type ReportData =
+  | { type: 'cms'; data: CmsData }
+  | { type: 'occupational'; data: OccupationalData }
+  | { type: 'social'; data: SocialData };
+
+const RPC: Record<ReportType, string> = { cms: 'report_cms', occupational: 'report_occupational', social: 'report_social' };
 
 /** One table of a report: header cells, then rows of a label and figures. */
 export interface ReportTable {
@@ -79,7 +113,7 @@ const fail = (error: { message?: string } | null): never => {
 };
 
 export const fetchReport = async (type: ReportType, from: string, to: string): Promise<ReportData> => {
-  const { data, error } = await client().rpc(type === 'cms' ? 'report_cms' : 'report_occupational', { p_from: from, p_to: to });
+  const { data, error } = await client().rpc(RPC[type], { p_from: from, p_to: to });
   if (error) fail(error);
   return { type, data } as ReportData;
 };
@@ -112,16 +146,57 @@ export const previousMonth = (now = new Date()) => {
 /** The current quarter. */
 export const currentQuarter = (now = new Date()) => ({ year: now.getFullYear(), quarter: Math.floor(now.getMonth() / 3) + 1 });
 
-/** Title of the period in a language: « novembre 2026 », « T4 2026 ». */
-export const periodLabel = (type: ReportType, from: string, lang: string) => {
+/** The whole of a year. */
+export const yearPeriod = (year: number) => ({ from: `${year}-01-01`, to: `${year}-12-31` });
+
+/**
+ * A period of the social report: a month (m1…m12), a quarter (q1…q4) or the year (y). Anything
+ * else is the month given as default.
+ */
+export const SPANS = [...Array.from({ length: 12 }, (_, i) => `m${i + 1}`), 'q1', 'q2', 'q3', 'q4', 'y'] as const;
+export const spanPeriod = (year: number, span: string) => {
+  const n = Number(span.slice(1));
+  if (span === 'y') return yearPeriod(year);
+  if (span[0] === 'q' && n >= 1 && n <= 4) return quarterPeriod(year, n);
+  return monthPeriod(year, n >= 1 && n <= 12 ? n : 1);
+};
+
+/** What a period is: a whole month, quarter or year, or other dates. */
+const spanOf = (from: string, to: string): { kind: 'month' | 'quarter' | 'year' | 'dates'; year: number; n: number } => {
+  const [y, m] = from.split('-').map(Number);
+  if (from === yearPeriod(y).from && to === yearPeriod(y).to) return { kind: 'year', year: y, n: 0 };
+  if (from === monthPeriod(y, m).from && to === monthPeriod(y, m).to) return { kind: 'month', year: y, n: m };
+  const q = Math.floor((m - 1) / 3) + 1;
+  if (from === quarterPeriod(y, q).from && to === quarterPeriod(y, q).to) return { kind: 'quarter', year: y, n: q };
+  return { kind: 'dates', year: y, n: 0 };
+};
+
+/** Title of the period in a language: « novembre 2026 », « 4e trimestre 2026 », « Année 2026 ». */
+export const periodLabel = (type: ReportType, from: string, lang: string, to?: string) => {
   const date = new Date(`${from}T00:00:00`);
-  if (type === 'cms') return new Intl.DateTimeFormat(intlLocale(lang), { month: 'long', year: 'numeric' }).format(date);
   const t = i18n.getFixedT(lang);
+  const format = (d: Date, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(intlLocale(lang), options).format(d);
+  if (type === 'social' && to) {
+    const span = spanOf(from, to);
+    if (span.kind === 'year') return t('reports.yearLabel', { year: String(span.year) });
+    if (span.kind === 'quarter') return t('reports.quarterLabel', { quarter: String(span.n), year: String(span.year) });
+    if (span.kind === 'dates') {
+      const options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', year: 'numeric' };
+      return t('reports.datesLabel', { from: format(date, options), to: format(new Date(`${to}T00:00:00`), options) });
+    }
+  }
+  if (type === 'cms' || type === 'social') return format(date, { month: 'long', year: 'numeric' });
   return t('reports.quarterLabel', { quarter: String(Math.floor(date.getMonth() / 3) + 1), year: String(date.getFullYear()) });
 };
 
-export const reportFileName = (type: ReportType, from: string) => {
+export const reportFileName = (type: ReportType, from: string, to?: string) => {
   const d = new Date(`${from}T00:00:00`);
+  if (type === 'social') {
+    const span = spanOf(from, to ?? from);
+    const key =
+      span.kind === 'year' ? `${span.year}` : span.kind === 'quarter' ? `${span.year}-T${span.n}` : span.kind === 'month' ? from.slice(0, 7) : `${from}_${to}`;
+    return `SONACARE_Rapport_social_${key}.xlsx`;
+  }
   return type === 'cms'
     ? `SONACARE_Rapport_CMS_${from.slice(0, 7)}.xlsx`
     : `SONACARE_Consolidation_${d.getFullYear()}-T${Math.floor(d.getMonth() / 3) + 1}.xlsx`;
@@ -390,5 +465,99 @@ export const occupationalTables = (d: OccupationalData, t: TFunction): ReportTab
   return tables;
 };
 
+/** "4.3 / 5 — 85 % satisfied (20)", or a dash when nobody gave an opinion. */
+const satisfactionText = (t: TFunction, r: Rated) =>
+  r.rated > 0 && r.satisfaction !== null
+    ? t('reports.social.satisfactionValue', { value: r.satisfaction, percent: percent(r.satisfied, r.rated), count: r.rated })
+    : '—';
+
+export const socialTables = (d: SocialData, t: TFunction): ReportTable[] => {
+  const c = d.cases;
+  const tables: ReportTable[] = [
+    {
+      id: 'social-cases',
+      title: t('reports.social.cases'),
+      note: t('reports.social.casesNote'),
+      columns: [t('reports.columns.item'), t('reports.columns.count')],
+      rows: [
+        { label: t('reports.social.caseRows.opened'), values: [c.opened] },
+        { label: t('reports.social.caseRows.urgent'), values: [c.urgent] },
+        { label: t('reports.social.caseRows.closed'), values: [c.closed] },
+        { label: t('reports.social.caseRows.followed'), values: [c.followed] },
+        { label: t('reports.social.caseRows.persons'), values: [c.persons] },
+        { label: t('reports.social.caseRows.openAtEnd'), values: [c.open_at_end] },
+        { label: t('reports.social.caseRows.avgDays'), values: [c.avg_days ?? '—'] },
+        { label: t('reports.social.caseRows.satisfaction'), values: [satisfactionText(t, c)] },
+      ],
+    },
+    byCategoryTable(
+      t,
+      'social-reasons',
+      t('reports.social.reasons'),
+      t('reports.social.reason'),
+      CASE_CATEGORIES.map((reason) => ({ key: reason, label: t(`social.categories.${reason}`) })),
+      d.opened,
+      (r, key) => r.reason === key,
+    ),
+    byCategoryTable(
+      t,
+      'social-actions',
+      t('reports.social.actions'),
+      t('reports.social.action'),
+      NOTE_KINDS.map((kind) => ({ key: kind, label: t(`social.noteKinds.${kind}`) })),
+      d.actions,
+      (r, key) => r.kind === key,
+      t('reports.social.actionsNote'),
+    ),
+  ];
+
+  // Programmes held, with a total row worked out from the sums (rates are not added up).
+  const zero = { programmes: 0, registered: 0, attended: 0, absent: 0, rated: 0, satisfied: 0, satisfaction: null };
+  const byKind = PROGRAMME_KINDS.map((kind) => ({ kind, ...(d.programmes.find((p) => p.kind === kind) ?? zero) }));
+  const total = byKind.reduce(
+    (a, p) => ({
+      programmes: a.programmes + p.programmes,
+      registered: a.registered + p.registered,
+      attended: a.attended + p.attended,
+      absent: a.absent + p.absent,
+      rated: a.rated + p.rated,
+      satisfied: a.satisfied + p.satisfied,
+      points: a.points + (p.satisfaction ?? 0) * p.rated,
+    }),
+    { programmes: 0, registered: 0, attended: 0, absent: 0, rated: 0, satisfied: 0, points: 0 },
+  );
+  const row = (p: Rated & { programmes: number; registered: number; attended: number; absent: number }) => [
+    p.programmes,
+    p.registered,
+    p.attended,
+    p.absent,
+    percent(p.attended, p.attended + p.absent),
+    satisfactionText(t, p),
+  ];
+  tables.push({
+    id: 'social-programmes',
+    title: t('reports.social.programmes'),
+    note: t('reports.social.programmesNote', { count: d.programmes_cancelled }),
+    columns: [
+      t('reports.social.programmeKind'),
+      t('reports.social.programmeColumns.programmes'),
+      t('reports.social.programmeColumns.registered'),
+      t('reports.social.programmeColumns.attended'),
+      t('reports.social.programmeColumns.absent'),
+      t('reports.social.programmeColumns.attendance'),
+      t('reports.social.programmeColumns.satisfaction'),
+    ],
+    rows: [
+      ...byKind.map((p) => ({ label: t(`programmes.kinds.${p.kind}`), values: row(p) })),
+      {
+        label: t('reports.columns.total'),
+        total: true,
+        values: row({ ...total, satisfaction: total.rated > 0 ? Math.round((total.points / total.rated) * 10) / 10 : null }),
+      },
+    ],
+  });
+  return tables;
+};
+
 export const reportTables = (report: ReportData, t: TFunction): ReportTable[] =>
-  report.type === 'cms' ? cmsTables(report.data, t) : occupationalTables(report.data, t);
+  report.type === 'cms' ? cmsTables(report.data, t) : report.type === 'occupational' ? occupationalTables(report.data, t) : socialTables(report.data, t);

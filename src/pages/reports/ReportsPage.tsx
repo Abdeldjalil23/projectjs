@@ -1,6 +1,7 @@
-// Activity reports: the monthly report of the CMS and the quarterly consolidation of occupational
-// medicine, computed from what was recorded in the platform, with a printable / PDF version and an
-// Excel file. Only counts are shown: the reports reveal no patient.
+// Activity reports: the monthly report of the CMS, the quarterly consolidation of occupational
+// medicine and the activity report of the social service (month, quarter or year), computed from what
+// was recorded in the platform, with a printable / PDF version and an Excel file. Only counts are
+// shown: the reports reveal no patient.
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -20,6 +21,7 @@ import { intlLocale } from '@/lib/format';
 import {
   REPORT_TYPES,
   ReportType,
+  SPANS,
   currentQuarter,
   fetchReport,
   monthPeriod,
@@ -28,6 +30,7 @@ import {
   quarterPeriod,
   reportFileName,
   reportTables,
+  spanPeriod,
 } from '@/lib/reports';
 import ReportTableView from './ReportTableView';
 
@@ -48,10 +51,12 @@ export const ReportsPage = () => {
   const type: ReportType = REPORT_TYPES.includes(params.get('type') as ReportType) ? (params.get('type') as ReportType) : 'cms';
   const last = previousMonth();
   const quarterNow = currentQuarter();
-  const year = Number(params.get('year')) || (type === 'cms' ? last.year : quarterNow.year);
+  const year = Number(params.get('year')) || (type === 'occupational' ? quarterNow.year : last.year);
   const month = Math.min(12, Math.max(1, Number(params.get('month')) || last.month));
   const quarter = Math.min(4, Math.max(1, Number(params.get('quarter')) || quarterNow.quarter));
-  const { from, to } = type === 'cms' ? monthPeriod(year, month) : quarterPeriod(year, quarter);
+  // The social report covers a month, a quarter or the year (the month before by default).
+  const span = (SPANS as readonly string[]).includes(params.get('span') ?? '') ? params.get('span')! : `m${last.month}`;
+  const { from, to } = type === 'cms' ? monthPeriod(year, month) : type === 'social' ? spanPeriod(year, span) : quarterPeriod(year, quarter);
   const [lang, setLang] = useState<ExportLang>('fr');
   const [exporting, setExporting] = useState(false);
 
@@ -76,11 +81,11 @@ export const ReportsPage = () => {
       const { downloadReportExcel } = await import('@/lib/reportExcel');
       const fixed = i18n.getFixedT(lang);
       await downloadReportExcel({
-        fileName: reportFileName(type, from),
+        fileName: reportFileName(type, from, to),
         sheet: fixed(`reports.sheets.${type}`),
         header: header.data ?? [],
         title: fixed(`reports.titles.${type}`),
-        period: periodLabel(type, from, lang),
+        period: periodLabel(type, from, lang, to),
         tables: reportTables(report.data, fixed),
         rightToLeft: lang === 'ar',
       });
@@ -94,7 +99,7 @@ export const ReportsPage = () => {
   return (
     <AppLayout title={t('reports.title')}>
       <div className="space-y-4">
-        <Tabs value={type} onValueChange={(v) => set({ type: v, year: null, month: null, quarter: null })}>
+        <Tabs value={type} onValueChange={(v) => set({ type: v, year: null, month: null, quarter: null, span: null })}>
           <TabsList>
             {REPORT_TYPES.map((r) => (
               <TabsTrigger key={r} value={r}>
@@ -121,7 +126,23 @@ export const ReportsPage = () => {
                 </SelectContent>
               </Select>
             </div>
-            {type === 'cms' ? (
+            {type === 'social' ? (
+              <div className="grid gap-2">
+                <Label htmlFor="report-span">{t('reports.period')}</Label>
+                <Select value={span} onValueChange={(v) => set({ span: v })}>
+                  <SelectTrigger id="report-span" className="w-52 capitalize">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {SPANS.map((s) => (
+                      <SelectItem key={s} value={s} className={s[0] === 'm' ? 'capitalize' : ''}>
+                        {s === 'y' ? t('reports.wholeYear') : s[0] === 'q' ? t(`reports.quarters.${s.slice(1)}`) : monthName(Number(s.slice(1)))}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            ) : type === 'cms' ? (
               <div className="grid gap-2">
                 <Label htmlFor="report-month">{t('reports.month')}</Label>
                 <Select value={String(month)} onValueChange={(v) => set({ month: v })}>
@@ -187,7 +208,7 @@ export const ReportsPage = () => {
           <CardContent className="space-y-6 p-4 sm:p-6">
             <div>
               <h2 className="text-lg font-bold uppercase tracking-wide">{t(`reports.titles.${type}`)}</h2>
-              <p className="text-sm text-muted-foreground first-letter:uppercase">{periodLabel(type, from, i18n.language)}</p>
+              <p className="text-sm text-muted-foreground first-letter:uppercase">{periodLabel(type, from, i18n.language, to)}</p>
               <span className="title-bar mt-2" aria-hidden />
             </div>
 

@@ -82,11 +82,11 @@ export const ReportPrintPage = () => {
             </div>
             <div className="text-end text-[11px]">
               <p className="font-semibold">{t(`reports.titles.${type}`)}</p>
-              <p className="first-letter:uppercase">{periodLabel(type, from, lang)}</p>
+              <p className="first-letter:uppercase">{periodLabel(type, from, lang, to)}</p>
             </div>
           </header>
           <h1 className="my-3 text-center text-base font-bold uppercase">
-            {t(`reports.titles.${type}`)} — {periodLabel(type, from, lang)}
+            {t(`reports.titles.${type}`)} — {periodLabel(type, from, lang, to)}
           </h1>
           {/* Narrow tables side by side; a table of more than five columns (acts, documents,
               contracted doctors) takes the whole width so its columns never spill over. */}

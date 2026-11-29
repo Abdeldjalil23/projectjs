@@ -44,7 +44,7 @@ export const PATIENT_TABS: PatientTab[] = [
   },
   {
     value: 'social',
-    visible: (can) => can('social_cases.read'),
+    visible: (can) => can('social_cases.read') || can('social_programmes.read'),
     render: (b) => <SocialTab beneficiary={b} />,
   },
 ];

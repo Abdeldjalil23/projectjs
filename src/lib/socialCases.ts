@@ -25,6 +25,8 @@ export interface SocialCase {
   summary: string;
   closed_on: string | null;
   outcome: string | null;
+  /** How satisfied the person was, 1 to 5, asked at closing (optional). */
+  satisfaction: number | null;
   worker_name: string | null;
   updated_at: string;
   beneficiary: PersonRef | null;
@@ -57,7 +59,7 @@ const fail = (error: { message?: string } | null): never => {
 };
 
 const COLUMNS =
-  'id, number, beneficiary_id, category, priority, status, opened_on, summary, closed_on, outcome, worker_name, updated_at';
+  'id, number, beneficiary_id, category, priority, status, opened_on, summary, closed_on, outcome, satisfaction, worker_name, updated_at';
 
 const toCase = (row: unknown): SocialCase => {
   const r = row as SocialCase & { beneficiary: unknown };
@@ -145,7 +147,7 @@ export const openCase = async (input: { beneficiary_id: string; category: CaseCa
 
 export const updateCase = async (
   id: string,
-  fields: Partial<Pick<SocialCase, 'category' | 'priority' | 'status' | 'summary' | 'outcome'>>,
+  fields: Partial<Pick<SocialCase, 'category' | 'priority' | 'status' | 'summary' | 'outcome' | 'satisfaction'>>,
 ) => {
   const { error } = await client().from('social_cases').update(fields).eq('id', id);
   if (error) fail(error);
