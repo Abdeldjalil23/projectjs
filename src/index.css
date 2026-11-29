@@ -25,9 +25,18 @@
     --brand-dark: var(--brand-h) var(--brand-s) calc(var(--brand-l) - 10%);
     --brand-deep: var(--brand-h) var(--brand-s) 30%;
     --brand-soft: var(--brand-h) 80% 95%;
+    /* Shades of the brand colour for charts, glows and soft fills; they follow the chosen theme. */
+    --brand-50: var(--brand-h) 100% 97%;
+    --brand-100: var(--brand-h) 90% 92%;
+    --brand-200: var(--brand-h) 90% 83%;
+    --brand-300: var(--brand-h) 95% 70%;
+    --brand-400: var(--brand-h) 100% 59%;
+    --brand-600: var(--brand-h) var(--brand-s) 45%;
+    --brand-700: var(--brand-h) var(--brand-s) 38%;
+    --brand-800: var(--brand-h) var(--brand-s) 27%;
 
-    /* Neutrals of sonatrach.com: near-black text, light grey bands, white cards. */
-    --background: 0 0% 97.5%;
+    /* Neutrals of sonatrach.com, warmed a little: near-black text, sand-grey page, white cards. */
+    --background: 40 20% 95%;
     --foreground: 0 0% 12%;
 
     --card: 0 0% 100%;
@@ -49,8 +58,8 @@
     --secondary: var(--brand-soft);
     --secondary-foreground: var(--brand-deep);
 
-    --muted: 0 0% 95%;
-    --muted-foreground: 0 0% 40%;
+    --muted: 36 22% 94.5%;
+    --muted-foreground: 30 4% 40%;
 
     /* Hover and focus in menus and lists: a light tint of the brand colour. */
     --accent: var(--brand-soft);
@@ -59,12 +68,12 @@
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
 
-    --border: 0 0% 88%;
-    --input: 0 0% 85%;
+    --border: 36 16% 89%;
+    --input: 36 12% 84%;
     --ring: var(--brand);
 
-    /* Square-cut corners, as on sonatrach.com. */
-    --radius: 0.375rem;
+    /* Soft, rounded corners; cards are rounder still (rounded-card) and buttons are pills. */
+    --radius: 0.875rem;
 
     /* Dark side menu, like the site's header over its photos; the active item is in the brand colour. */
     --sidebar-background: 0 0% 11%;
@@ -145,7 +154,7 @@
 
 @layer components {
   .medsuite-card {
-    @apply bg-white rounded-lg border border-border shadow-sm p-5 transition-all;
+    @apply bg-card rounded-card border border-border/60 shadow-soft p-5 transition-all;
   }
 
   .medsuite-card-hover {
@@ -177,5 +186,44 @@
     mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cg fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'%3E%3Crect x='3' y='3' width='30' height='30' rx='4'/%3E%3Cpath d='M10 12h16M10 18h10M16 24h10'/%3E%3C/g%3E%3C/svg%3E");
     -webkit-mask-size: 36px 36px;
     mask-size: 36px 36px;
+  }
+}
+
+/*
+ * Motion. An element with .motion plays the animation named in --motion once (fade-up by default),
+ * after --motion-delay, in --motion-duration, easing out; .motion-loop repeats it slowly. Charts set
+ * the delays one after another so that their parts arrive in turn. Nothing moves when the system
+ * asks for less motion.
+ */
+@layer utilities {
+  .motion {
+    animation: var(--motion, motion-fade-up) var(--motion-duration, 900ms) cubic-bezier(0.2, 0.8, 0.2, 1) var(--motion-delay, 0ms) both;
+  }
+  .motion-loop {
+    animation: var(--motion, motion-breathe) var(--motion-duration, 9s) ease-in-out var(--motion-delay, 0ms) infinite;
+  }
+  svg .motion,
+  svg .motion-loop {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+}
+@keyframes motion-fade-up { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes motion-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes motion-rise { from { opacity: 0; transform: scaleY(0.06); } to { opacity: 1; transform: none; } }
+@keyframes motion-tick { from { opacity: 0; transform: scale(0.2); } to { opacity: 1; transform: none; } }
+@keyframes motion-pop { 0% { opacity: 0; transform: scale(0.4); } 70% { transform: scale(1.12); } 100% { opacity: 1; transform: none; } }
+@keyframes motion-sweep { from { clip-path: inset(0 100% 0 0 round 999px); } to { clip-path: inset(0 0 0 0 round 999px); } }
+@keyframes motion-sweep-rtl { from { clip-path: inset(0 0 0 100% round 999px); } to { clip-path: inset(0 0 0 0 round 999px); } }
+@keyframes motion-unfold { from { opacity: 0; transform: scale(0.86) rotate(-4deg); } to { opacity: 1; transform: none; } }
+@keyframes motion-bloom { from { opacity: 0; transform: scale(0.55) rotate(-25deg); } to { opacity: 1; transform: none; } }
+@keyframes motion-draw { from { stroke-dashoffset: var(--motion-length, 1000); } to { stroke-dashoffset: 0; } }
+@keyframes motion-breathe { 0%, 100% { transform: scale(1) translate(0, 0); } 50% { transform: scale(1.05) translate(-1.5%, 1%); } }
+@keyframes motion-halo { from { transform: scale(0.6); opacity: 0.8; } to { transform: scale(2.4); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .motion,
+  .motion-loop {
+    animation: none !important;
   }
 }

@@ -23,12 +23,12 @@ export const AppLayout = ({ children, title }: AppLayoutProps) => {
         <SidebarNav />
         <div className="flex flex-1 flex-col min-w-0">
           <Header title={title} />
-          <main className="flex-1 p-4 md:p-6 overflow-auto">
+          <main className="flex-1 overflow-auto px-4 pb-6 pt-2 md:px-6">
             {children}
           </main>
-          <footer>
-            <div className="brand-pattern h-9" aria-hidden />
-            <div className="border-t bg-card px-6 py-3 text-center text-xs text-muted-foreground">
+          <footer className="px-4 pb-4 md:px-6">
+            <div className="brand-pattern h-9 opacity-70" aria-hidden />
+            <div className="px-2 pt-3 text-center text-xs text-muted-foreground">
               {t('footer', { year: String(new Date().getFullYear()) })}
             </div>
           </footer>

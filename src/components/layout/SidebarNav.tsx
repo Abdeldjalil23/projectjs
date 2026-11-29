@@ -41,6 +41,16 @@ import {
   UserCog,
 } from 'lucide-react';
 
+/** Two letters for a name: the first letters of its first two words. */
+const initialsOf = (name: string | null | undefined) =>
+  (name ?? '')
+    .replace(/^(dr|pr|mme|m)\.?\s+/i, '')
+    .split(/[\s.]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join('') || '·';
+
 type MenuItem = {
   /** Text key under "nav". */
   label: string;
@@ -76,20 +86,22 @@ const ITEMS: MenuItem[] = [
   { label: 'catalogues', icon: ListTree, url: '/admin/catalogues', permission: 'catalogues.manage' },
 ];
 
-// Menu entries in capitals, as in the menu of sonatrach.com; the open page is marked by a bar and
-// its name in the brand colour.
+// Menu entries in capitals, as in the menu of sonatrach.com. The open page sits on a band fading
+// from the brand colour, marked by a glowing bar at its start and its name in a light brand shade.
 // Long names (« Demandes de prise en charge ») go on two lines instead of being cut.
 const ITEM_CLASS = [
-  'relative h-auto min-h-8 py-2 font-semibold uppercase tracking-wide text-[0.78rem] leading-tight text-sidebar-foreground',
-  '[&>span:last-child]:whitespace-normal',
-  'before:absolute before:inset-y-1.5 before:start-0 before:w-[3px] before:rounded-full before:bg-transparent',
-  'data-[active=true]:text-primary data-[active=true]:before:bg-primary',
-  '[&>svg]:data-[active=true]:text-primary',
+  'relative h-auto min-h-9 rounded-xl px-3 py-2.5 font-semibold uppercase tracking-wide text-[0.74rem] leading-tight text-sidebar-foreground/85',
+  '[&>span:last-child]:whitespace-normal [&>svg]:opacity-85',
+  'before:absolute before:inset-y-2 before:-start-0.5 before:w-1 before:rounded-full before:bg-transparent',
+  'data-[active=true]:bg-gradient-to-r data-[active=true]:from-primary/25 data-[active=true]:to-primary/[0.04] rtl:data-[active=true]:bg-gradient-to-l',
+  'data-[active=true]:text-[hsl(var(--brand-300))] data-[active=true]:before:bg-primary data-[active=true]:before:shadow-[0_0_14px_2px_hsl(var(--brand)/0.7)]',
+  '[&>svg]:data-[active=true]:text-[hsl(var(--brand-300))] [&>svg]:data-[active=true]:opacity-100',
+  'group-data-[collapsible=icon]:before:hidden',
 ].join(' ');
 
 export const SidebarNav = () => {
   const { t, i18n } = useTranslation();
-  const { userRole, isLoggedIn, staffRole, roleLabel, logout, can } = useAuth();
+  const { userRole, isLoggedIn, staffRole, roleLabel, fullName, userId, logout, can } = useAuth();
   const location = useLocation();
   // Messages received and not read: shown beside "Messages", asked for every half minute.
   const unread = useQuery({
@@ -117,11 +129,11 @@ export const SidebarNav = () => {
 
   return (
     // In Arabic the menu sits on the right, where reading starts. Folded, it keeps its icons.
-    <Sidebar side={rtl ? 'right' : 'left'} collapsible="icon">
-      <SidebarHeader className="border-b border-sidebar-border">
+    <Sidebar side={rtl ? 'right' : 'left'} collapsible="icon" variant="floating">
+      <SidebarHeader className="px-3 pb-3 pt-4">
         <div className="flex items-center gap-3 px-1 py-1.5 group-data-[collapsible=icon]:px-0">
-          {/* The SONACARE mark: its slot takes the colour of the menu behind it. */}
-          <BrandMark className="h-8 w-8" slot="hsl(var(--sidebar-background))" />
+          {/* The SONACARE mark, glowing a little; its slot takes the colour of the menu behind it. */}
+          <BrandMark className="h-9 w-9 rounded-[10px] shadow-glow group-data-[collapsible=icon]:h-8 group-data-[collapsible=icon]:w-8" slot="hsl(var(--sidebar-background))" />
           <div className="min-w-0 group-data-[collapsible=icon]:hidden">
             <p className="font-heading text-base leading-tight text-white">
               <BrandName />
@@ -132,7 +144,7 @@ export const SidebarNav = () => {
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel className="uppercase tracking-wider text-sidebar-foreground/50">{t('nav.mainMenu')}</SidebarGroupLabel>
+          <SidebarGroupLabel className="text-[10px] uppercase tracking-[0.16em] text-sidebar-foreground/45">{t('nav.mainMenu')}</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {menuItems.map((item) => (
@@ -163,13 +175,23 @@ export const SidebarNav = () => {
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter>
+      <SidebarFooter className="p-3">
+        {/* Who is signed in; hidden when the menu is folded to its icons. */}
+        <div className="flex items-center gap-2.5 rounded-2xl border border-white/5 bg-white/[0.04] p-2.5 group-data-[collapsible=icon]:hidden">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[hsl(var(--brand-400))] to-[hsl(var(--brand-700))] text-xs font-bold text-white" aria-hidden>
+            {initialsOf(fullName || userId || roleName)}
+          </span>
+          <div className="min-w-0">
+            <p className="truncate text-[13px] font-semibold text-white">{fullName || userId}</p>
+            <p className="truncate text-[11px] text-sidebar-foreground/60">{roleName}</p>
+          </div>
+        </div>
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
               onClick={logout}
               tooltip={tooltip(t('nav.signOut'))}
-              className="border border-sidebar-border font-semibold hover:border-primary hover:bg-transparent hover:text-primary"
+              className="rounded-xl font-semibold text-sidebar-foreground/80 hover:bg-white/5 hover:text-[hsl(var(--brand-300))]"
             >
               <LogOut className="h-4 w-4 rtl:-scale-x-100" />
               <span>{t('nav.signOut')}</span>
