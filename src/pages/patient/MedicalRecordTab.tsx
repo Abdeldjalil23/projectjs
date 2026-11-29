@@ -11,6 +11,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import EntrySection, { FieldDef } from '@/components/records/EntrySection';
+import ChronicSection from './ChronicSection';
 import { useAuth } from '@/context/AuthContext';
 import { CHRONIC_CONDITIONS, MedicalRecord, fetchMedicalRecord, saveMedicalRecord } from '@/lib/records';
 
@@ -236,6 +237,7 @@ export const MedicalRecordTab = ({ beneficiaryId }: { beneficiaryId: string }) =
   return (
     <div className="space-y-6">
       <GeneralInformation beneficiaryId={beneficiaryId} canWrite={canWrite} />
+      <ChronicSection beneficiaryId={beneficiaryId} canWrite={canWrite} />
       <EntrySection id="positions" title={t('record.sections.positions')} table="occupational_positions" beneficiaryId={beneficiaryId} fields={POSITION_FIELDS} canWrite={canWrite} />
       <EntrySection id="personal" title={t('record.sections.personal')} table="medical_history" kind="personal" beneficiaryId={beneficiaryId} fields={PERSONAL_FIELDS} canWrite={canWrite} />
       <EntrySection id="family" title={t('record.sections.family')} table="medical_history" kind="family" beneficiaryId={beneficiaryId} fields={FAMILY_FIELDS} canWrite={canWrite} />

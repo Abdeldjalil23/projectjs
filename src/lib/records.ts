@@ -72,9 +72,12 @@ export const fetchMedicalRecord = async (beneficiaryId: string): Promise<Medical
 export const saveMedicalRecord = async (record: MedicalRecord, exists: boolean) => {
   const { beneficiary_id, ...fields } = record;
   delete (fields as Partial<MedicalRecord>).updated_at;
+  // The observations on chronic diseases are saved by their own section (lib/chronic.ts): the
+  // general form never sends them, so it cannot write back an older copy.
+  delete (fields as Record<string, unknown>).chronic_observations;
   const { error } = exists
     ? await client().from('medical_records').update(fields).eq('beneficiary_id', beneficiary_id)
-    : await client().from('medical_records').insert(record);
+    : await client().from('medical_records').insert({ ...fields, beneficiary_id });
   if (error) fail(error);
 };
 
