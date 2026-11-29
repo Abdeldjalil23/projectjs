@@ -38,6 +38,7 @@ const SocialCasesPage = lazy(() => import("./pages/social/SocialCasesPage"));
 const ProgrammesPage = lazy(() => import("./pages/social/ProgrammesPage"));
 const ResourcesPage = lazy(() => import("./pages/social/ResourcesPage"));
 const MessagesPage = lazy(() => import("./pages/messages/MessagesPage"));
+const StructuresPage = lazy(() => import("./pages/structures/StructuresPage"));
 const ReportsPage = lazy(() => import("./pages/reports/ReportsPage"));
 const ReportPrintPage = lazy(() => import("./pages/reports/ReportPrintPage"));
 const WorkerApp = lazy(() => import("./worker/WorkerApp"));
@@ -102,6 +103,8 @@ const protectedRoutes: { path: string; element: JSX.Element; roles?: UserRole[];
   // Activity reports (phase 4): counts only, from what is recorded.
   { path: "/reports", element: <ReportsPage />, roles: STAFF, permission: "reports.read" },
   { path: "/reports/print", element: <ReportPrintPage />, roles: STAFF, permission: "reports.read" },
+  // Work structures and their indicators on a map: counts only, like the reports.
+  { path: "/structures", element: <StructuresPage />, roles: STAFF, permission: "reports.read" },
 ];
 
 function App() {
