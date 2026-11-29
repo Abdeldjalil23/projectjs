@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { FolderOpen, Lock, LockOpen, Plus } from 'lucide-react';
 import PersonPicker from '@/components/shared/PersonPicker';
+import { SatisfactionInput, SatisfactionStars } from '@/components/shared/Satisfaction';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -35,6 +36,7 @@ import {
   updateCase,
 } from '@/lib/socialCases';
 import { today } from '@/lib/visits';
+import RelatedResources from './RelatedResources';
 
 const errorText = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
 
@@ -223,6 +225,7 @@ const CaseBody = ({
   const [note, setNote] = useState<{ date: string; kind: NoteKind; text: string }>({ date: today(), kind: 'interview', text: '' });
   const [closing, setClosing] = useState(false);
   const [outcome, setOutcome] = useState('');
+  const [satisfaction, setSatisfaction] = useState<number | null>(null);
 
   const save = useMutation({
     mutationFn: () => updateCase(item.id, { category, priority, summary: summary.trim() }),
@@ -242,7 +245,7 @@ const CaseBody = ({
     onError: (e) => toast.error(errorText(e, t('common.requestFailed'))),
   });
   const setStatus = useMutation({
-    mutationFn: (status: CaseStatus) => updateCase(item.id, status === 'closed' ? { status, outcome: outcome.trim() } : { status }),
+    mutationFn: (status: CaseStatus) => updateCase(item.id, status === 'closed' ? { status, outcome: outcome.trim(), satisfaction } : { status }),
     onSuccess: (_, status) => {
       onChanged();
       setClosing(false);
@@ -320,6 +323,12 @@ const CaseBody = ({
           <div className="rounded-md bg-muted/50 p-3 text-sm sm:col-span-2">
             <p className="font-semibold">{t('social.outcomeOn', { date: formatDate(item.closed_on) })}</p>
             <p className="mt-1 whitespace-pre-line">{item.outcome}</p>
+            {item.satisfaction !== null && (
+              <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                {t('social.satisfaction')}
+                <SatisfactionStars value={item.satisfaction} />
+              </p>
+            )}
           </div>
         )}
       </section>
@@ -394,10 +403,17 @@ const CaseBody = ({
         )}
       </section>
 
+      {can('social_resources.read') && <RelatedResources topic={item.category} />}
+
       {writes && closing && (
         <section className="mt-6 grid gap-2 rounded-md border border-primary/40 bg-primary/5 p-4">
           <Label htmlFor="case-outcome">{t('social.outcome')} *</Label>
           <Textarea id="case-outcome" rows={3} maxLength={2000} value={outcome} onChange={(e) => setOutcome(e.target.value)} placeholder={t('social.outcomeHint')} />
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="text-sm">{t('social.satisfactionAsk')}</span>
+            <SatisfactionInput value={satisfaction} onChange={setSatisfaction} label={t('social.satisfaction')} />
+            <span className="text-xs text-muted-foreground">{t('social.satisfactionHint')}</span>
+          </div>
           <div className="flex gap-2">
             <Button size="sm" variant="outline" onClick={() => setClosing(false)}>
               {t('common.cancel')}

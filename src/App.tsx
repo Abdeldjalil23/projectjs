@@ -35,6 +35,8 @@ const CareRequestsPage = lazy(() => import("./pages/careRequests/CareRequestsPag
 const CareRequestPrintPage = lazy(() => import("./pages/careRequests/CareRequestPrintPage"));
 const VerifyCareRequestPage = lazy(() => import("./pages/careRequests/VerifyCareRequestPage"));
 const SocialCasesPage = lazy(() => import("./pages/social/SocialCasesPage"));
+const ProgrammesPage = lazy(() => import("./pages/social/ProgrammesPage"));
+const ResourcesPage = lazy(() => import("./pages/social/ResourcesPage"));
 const ReportsPage = lazy(() => import("./pages/reports/ReportsPage"));
 const ReportPrintPage = lazy(() => import("./pages/reports/ReportPrintPage"));
 const WorkerApp = lazy(() => import("./worker/WorkerApp"));
@@ -89,6 +91,9 @@ const protectedRoutes: { path: string; element: JSX.Element; roles?: UserRole[];
 
   // The social worker's case files: confidential, only for social_cases.read.
   { path: "/social-cases", element: <SocialCasesPage />, roles: STAFF, permission: "social_cases.read" },
+  // Programmes of the social service (participants are confidential too) and its library.
+  { path: "/social/programmes", element: <ProgrammesPage />, roles: STAFF, permission: "social_programmes.read" },
+  { path: "/social/resources", element: <ResourcesPage />, roles: STAFF, permission: "social_resources.read" },
 
   // Activity reports (phase 4): counts only, from what is recorded.
   { path: "/reports", element: <ReportsPage />, roles: STAFF, permission: "reports.read" },

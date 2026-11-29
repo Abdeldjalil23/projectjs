@@ -5,7 +5,7 @@ import type { ComponentType, ReactNode, SVGProps } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { CalendarCheck, CalendarClock, CalendarX, ClipboardCheck, Contact, FileStack, HandHeart, Siren, Stethoscope } from 'lucide-react';
+import { CalendarCheck, CalendarClock, CalendarHeart, CalendarX, ClipboardCheck, Contact, FileStack, HandHeart, Siren, Stethoscope } from 'lucide-react';
 import AppLayout from '@/components/layout/AppLayout';
 import AccountsOverview from '@/components/dashboard/AccountsOverview';
 import MedicinesOverview from '@/pages/medicines/MedicinesOverview';
@@ -20,6 +20,7 @@ import { personLabel } from '@/lib/beneficiaries';
 import { countPendingCareRequests } from '@/lib/careRequests';
 import { countRequestedAppointments } from '@/lib/appointments';
 import { countActiveCases } from '@/lib/socialCases';
+import { countCurrentProgrammes } from '@/lib/socialProgrammes';
 import { SERVICES, SERVICE_PERMISSION } from '@/lib/consultations';
 import {
   DAY_LIST_LIMIT,
@@ -153,6 +154,8 @@ export const StaffDashboard = () => {
   /** A figure, "…" while it loads and "—" when it could not be read. */
   const seesSocial = can('social_cases.read');
   const social = useQuery({ queryKey: ['dashboard', 'social'], queryFn: countActiveCases, enabled: seesSocial });
+  const seesProgrammes = can('social_programmes.read');
+  const programmes = useQuery({ queryKey: ['dashboard', 'programmes'], queryFn: countCurrentProgrammes, enabled: seesProgrammes });
 
   const figure = (q: { isLoading: boolean; isError: boolean; data?: number }) =>
     q.isLoading ? '…' : q.isError || q.data === undefined ? '—' : number(q.data);
@@ -209,6 +212,9 @@ export const StaffDashboard = () => {
           )}
           {seesSocial && (
             <StatTile icon={Siren} label={t('dashboard.tiles.socialUrgent')} value={figure({ ...social, data: social.data?.urgent })} to="/social-cases" />
+          )}
+          {seesProgrammes && (
+            <StatTile icon={CalendarHeart} label={t('dashboard.tiles.programmes')} value={figure(programmes)} to="/social/programmes" />
           )}
         </div>
 

@@ -17,21 +17,23 @@ import { useAuth } from '@/context/AuthContext';
 import { dashboardPathFor } from '@/lib/roles';
 import { BrandMark, BrandName } from '@/components/shared/Brand';
 import {
-  Home,
-  FileText,
-  LogOut,
-  ClipboardCheck,
-  UserCog,
-  ShieldCheck,
-  Contact,
   CalendarCheck,
   CalendarClock,
+  CalendarHeart,
+  ClipboardCheck,
+  Contact,
   FileStack,
-  Pill,
-  SlidersHorizontal,
-  ListTree,
+  FileText,
   HandHeart,
+  Home,
+  Library,
+  ListTree,
+  LogOut,
+  Pill,
+  ShieldCheck,
+  SlidersHorizontal,
   Stethoscope,
+  UserCog,
 } from 'lucide-react';
 
 type MenuItem = {
@@ -57,6 +59,8 @@ const ITEMS: MenuItem[] = [
   { label: 'documents', icon: FileStack, url: '/documents', permission: 'documents.read' },
   { label: 'medicines', icon: Pill, url: '/medicines', permission: 'medicines.read' },
   { label: 'socialCases', icon: HandHeart, url: '/social-cases', permission: 'social_cases.read' },
+  { label: 'socialProgrammes', icon: CalendarHeart, url: '/social/programmes', permission: 'social_programmes.read' },
+  { label: 'socialResources', icon: Library, url: '/social/resources', permission: 'social_resources.read' },
   { label: 'careRequests', icon: ClipboardCheck, url: '/care-requests', permission: 'care_requests.read' },
   { label: 'reports', icon: FileText, url: '/reports', permission: 'reports.read' },
   { label: 'staffAccounts', icon: UserCog, url: '/admin/accounts', permission: 'users.manage' },
