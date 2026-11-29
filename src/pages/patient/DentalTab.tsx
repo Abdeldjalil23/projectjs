@@ -103,15 +103,30 @@ export const DentalTab = ({ beneficiary }: { beneficiary: BeneficiaryDetails }) 
     </div>
   );
 
-  const actLine = (a: DentalAct) => (
-    <li key={a.id} className="flex flex-wrap items-baseline gap-x-2 py-1.5 text-sm">
-      <span className="w-24 shrink-0 text-xs text-muted-foreground">{formatDate(a.consultation?.consultation_date)}</span>
-      <span className="font-medium">{t(`consultations.actNames.${a.act_code}`, { defaultValue: a.act_code })}</span>
-      {a.quantity > 1 && <span className="text-muted-foreground">× {a.quantity}</span>}
-      {a.notes && <span className="text-muted-foreground">— {a.notes}</span>}
-      {a.consultation?.author_name && <span className="ms-auto text-xs text-muted-foreground">{a.consultation.author_name}</span>}
-    </li>
+  // The history of the chosen tooth: under the chart, and beside the 3D view when it fills the screen.
+  const history = (
+    <>
+      <h3 className="text-sm font-semibold">{selected ? t('dental.toothTitle', { n: selected }) : t('dental.chooseTooth')}</h3>
+      {selected &&
+        ((byTooth.get(selected) ?? []).length === 0 ? (
+          <p className="mt-2 text-sm text-muted-foreground">{t('dental.noActTooth')}</p>
+        ) : (
+          <ul className="mt-2 divide-y">{[...(byTooth.get(selected) ?? [])].reverse().map((a) => actLine(a))}</ul>
+        ))}
+    </>
   );
+
+  function actLine(a: DentalAct) {
+    return (
+      <li key={a.id} className="flex flex-wrap items-baseline gap-x-2 py-1.5 text-sm">
+        <span className="w-24 shrink-0 text-xs text-muted-foreground">{formatDate(a.consultation?.consultation_date)}</span>
+        <span className="font-medium">{t(`consultations.actNames.${a.act_code}`, { defaultValue: a.act_code })}</span>
+        {a.quantity > 1 && <span className="text-muted-foreground">× {a.quantity}</span>}
+        {a.notes && <span className="text-muted-foreground">— {a.notes}</span>}
+        {a.consultation?.author_name && <span className="ms-auto text-xs text-muted-foreground">{a.consultation.author_name}</span>}
+      </li>
+    );
+  }
 
   return (
     <Card>
@@ -168,13 +183,18 @@ export const DentalTab = ({ beneficiary }: { beneficiary: BeneficiaryDetails }) 
                     counts={actCounts}
                     selected={selected}
                     onSelect={select}
+                    aside={history}
                     texts={{
                       label: t('dental.model3d'),
                       unavailable: t('dental.no3d'),
                       hint: t('dental.hint3d'),
                       frontView: t('dental.frontView'),
-                      patientRight: t('dental.patientRight'),
-                      patientLeft: t('dental.patientLeft'),
+                      views: { front: t('dental.views.front'), upper: t('dental.views.upper'), lower: t('dental.views.lower') },
+                      roots: t('dental.roots'),
+                      expand: t('dental.expand'),
+                      collapse: t('dental.collapse'),
+                      focus: t('dental.focus', { n: '{{n}}' }),
+                      states: Object.fromEntries(TOOTH_STATES.map((s) => [s, t(`dental.states.${s}`)])) as Record<ToothState, string>,
                     }}
                   />
                 </Suspense>
@@ -216,15 +236,7 @@ export const DentalTab = ({ beneficiary }: { beneficiary: BeneficiaryDetails }) 
               )}
             </div>
 
-            <section className="rounded-md border p-4">
-              <h3 className="text-sm font-semibold">{selected ? t('dental.toothTitle', { n: selected }) : t('dental.chooseTooth')}</h3>
-              {selected &&
-                ((byTooth.get(selected) ?? []).length === 0 ? (
-                  <p className="mt-2 text-sm text-muted-foreground">{t('dental.noActTooth')}</p>
-                ) : (
-                  <ul className="mt-2 divide-y">{[...(byTooth.get(selected) ?? [])].reverse().map(actLine)}</ul>
-                ))}
-            </section>
+            <section className="rounded-md border p-4">{history}</section>
 
             <section>
               <h3 className="mb-2 text-sm font-semibold">{t('dental.mouthActs')}</h3>
