@@ -31,16 +31,6 @@
 -- Rien n'est modifié dans ce qui existe déjà (comptes, réglages, listes de référence) : les
 -- structures, médicaments et médecins déjà présents sous le même nom sont laissés tels quels.
 
--- The logins shown at the end; a temporary table, gone with the session.
-drop table if exists pg_temp.demo_logins;
-create temporary table demo_logins (
-  ord      integer,
-  role     text,
-  login    text,
-  password text,
-  note     text
-);
-
 -- Small helpers, gone at the end of the session.
 create or replace function pg_temp.demo_b(p_ext text)
 returns uuid language plpgsql stable as $$
@@ -91,7 +81,6 @@ begin
     values (v_id::text, v_id,
             jsonb_build_object('sub', v_id::text, 'email', v_email, 'email_verified', true, 'phone_verified', false),
             'email', now(), now(), now());
-    insert into demo_logins values (null, null, p_staff, p_password, null);
   end if;
   update public.profiles
      set full_name = p_name, specialty = p_specialty, active = true, staff_id = p_staff,
@@ -101,7 +90,10 @@ begin
   return v_id;
 end $$;
 
-do $demo$
+-- Everything is loaded by one function, which returns the logins to show (the last statement).
+create or replace function pg_temp.demo_load()
+returns table ("Rôle" text, "Identifiant" text, "Mot de passe / code" text, "Remarque" text)
+language plpgsql as $demo$
 declare
   v_today    date := public.algiers_today();
   v_password text := 'Demo-' || encode(extensions.gen_random_bytes(5), 'hex');
@@ -113,6 +105,11 @@ declare
   v_id       uuid;
   v_c        uuid;
   v_code     text;
+  -- Logins created now (an account made beforehand in the app keeps its password).
+  v_new      text[];
+  v_cancel   uuid;
+  v_doc_ids  uuid[] := '{}';
+  v_doc_days date[] := '{}';
   r          record;
 begin
   -- -------------------------------------------------------------------------
@@ -130,12 +127,18 @@ begin
   comment on schema demo is 'Rows created by supabase/seed/demo_data.sql, removed by demo_remove.sql';
   create table demo.records (kind text not null, id uuid not null, primary key (kind, id));
   create table demo.info (key text primary key, value text);
+  -- Not reachable from the app anyway (the schema is not exposed); closed all the same.
+  alter table demo.records enable row level security;
+  alter table demo.info enable row level security;
   insert into demo.info values ('loaded_at', now()::text);
   revoke all on schema demo from public;
 
   -- -------------------------------------------------------------------------
   -- 1. Staff accounts
   -- -------------------------------------------------------------------------
+  select coalesce(array_agg(x), '{}') into v_new
+    from unnest(array['demo.medecin', 'demo.infirmier', 'demo.dentiste', 'demo.psy', 'demo.social']) x
+   where not exists (select 1 from public.profiles p where lower(p.staff_id) = x);
   begin
     v_doctor  := pg_temp.demo_staff('demo.medecin',   'Dr Karim Saadi',  'doctor',        'Médecine du travail', v_password);
     v_nurse   := pg_temp.demo_staff('demo.infirmier', 'Yasmine Belaid',  'nurse',         null,                  v_password);
@@ -146,12 +149,6 @@ begin
     raise exception 'Les comptes de démonstration n''ont pas pu être créés (%). Créez-les dans « Comptes du personnel » '
                     '(identifiants demo.medecin, demo.infirmier, demo.dentiste, demo.psy, demo.social) puis relancez ce fichier.', sqlerrm;
   end;
-  update demo_logins set ord = case login when 'demo.medecin' then 1 when 'demo.infirmier' then 2 when 'demo.dentiste' then 3
-                                          when 'demo.psy' then 4 else 5 end,
-                         role = case login when 'demo.medecin' then 'Médecin du travail' when 'demo.infirmier' then 'Infirmière'
-                                           when 'demo.dentiste' then 'Chirurgien-dentiste' when 'demo.psy' then 'Psychologue'
-                                           else 'Assistante sociale' end,
-                         note = 'Compte du personnel (démonstration)';
 
   -- -------------------------------------------------------------------------
   -- 2. Beneficiaries (source 'demo', matricules DEMO-…)
@@ -407,8 +404,6 @@ begin
   -- -------------------------------------------------------------------------
   -- 7. Consultations, acts and documents
   -- -------------------------------------------------------------------------
-  create temporary table demo_docs (id uuid, issued date) on commit drop;
-
   -- General medicine (Dr Karim Saadi)
   perform pg_temp.demo_as(v_doctor);
   for r in select * from (values
@@ -436,56 +431,56 @@ begin
       insert into public.documents (beneficiary_id, consultation_id, doc_type, content) values
         (pg_temp.demo_b(r.ext), v_c, 'prescription', '{"items": [{"medicine": "Amlodipine 10 mg", "dosage": "1 comprimé le matin", "duration": "30 jours"}, {"medicine": "Hydrochlorothiazide 12,5 mg", "dosage": "1 comprimé le matin", "duration": "30 jours"}], "notes": "Contrôle de la tension dans un mois."}')
       returning id into v_id;
-      insert into demo_docs values (v_id, v_today - r.ago);
+      v_doc_ids := v_doc_ids || v_id; v_doc_days := v_doc_days || (v_today - r.ago);
     elsif r.ext = 'DEMO-1004' then
       insert into public.documents (beneficiary_id, consultation_id, doc_type, content) values
         (pg_temp.demo_b(r.ext), v_c, 'prescription', '{"items": [{"medicine": "Paracétamol 1 g", "dosage": "1 comprimé 3 fois par jour", "duration": "5 jours"}, {"medicine": "Pastilles pour la gorge", "dosage": "4 par jour", "duration": "5 jours"}], "notes": ""}')
       returning id into v_id;
-      insert into demo_docs values (v_id, v_today - r.ago);
+      v_doc_ids := v_doc_ids || v_id; v_doc_days := v_doc_days || (v_today - r.ago);
     elsif r.ext = 'DEMO-1009' then
       insert into public.documents (beneficiary_id, consultation_id, doc_type, content) values
         (pg_temp.demo_b(r.ext), v_c, 'medical_certificate', jsonb_build_object('kind', 'sick_leave', 'days', '2', 'from', v_today - r.ago, 'to', v_today - r.ago + 1, 'employer_service', 'Champ de Guellala', 'company', 'Sonatrach'))
       returning id into v_id;
-      insert into demo_docs values (v_id, v_today - r.ago);
+      v_doc_ids := v_doc_ids || v_id; v_doc_days := v_doc_days || (v_today - r.ago);
       insert into public.documents (beneficiary_id, consultation_id, doc_type, content) values
         (pg_temp.demo_b(r.ext), v_c, 'evacuation', '{"function": "Opérateur", "structure": "Champ de Guellala", "home": "Ouargla", "hospital": "EPH d’Ouargla (exemple)", "specialist": "Urgences", "delay": "Immédiat", "reason": "illness", "other_reason": "", "transport": ["ambulance"], "nurse": "Yasmine Belaid", "assistant": ""}')
       returning id into v_id;
-      insert into demo_docs values (v_id, v_today - r.ago);
+      v_doc_ids := v_doc_ids || v_id; v_doc_days := v_doc_days || (v_today - r.ago);
     elsif r.ext = 'DEMO-1015' then
       insert into public.documents (beneficiary_id, consultation_id, doc_type, content) values
         (pg_temp.demo_b(r.ext), v_c, 'imaging_request', '{"modality": "radiography", "exams": ["Radiographie Rachis Lombaire"], "region": "Rachis lombaire", "indication": "Lombalgie aiguë", "comments": ""}')
       returning id into v_id;
-      insert into demo_docs values (v_id, v_today - r.ago);
+      v_doc_ids := v_doc_ids || v_id; v_doc_days := v_doc_days || (v_today - r.ago);
       insert into public.documents (beneficiary_id, consultation_id, doc_type, content) values
         (pg_temp.demo_b(r.ext), v_c, 'medical_certificate', jsonb_build_object('kind', 'sick_leave', 'days', '3', 'from', v_today - r.ago, 'to', v_today - r.ago + 2, 'employer_service', 'Région Haoud Berkaoui', 'company', 'Sonatrach'))
       returning id into v_id;
-      insert into demo_docs values (v_id, v_today - r.ago);
+      v_doc_ids := v_doc_ids || v_id; v_doc_days := v_doc_days || (v_today - r.ago);
     elsif r.ext = 'DEMO-1006' then
       insert into public.documents (beneficiary_id, consultation_id, doc_type, content) values
         (pg_temp.demo_b(r.ext), v_c, 'lab_request', '{"scope": "internal", "tests": ["Glycémie à jeun", "Bilan lipidique complet", "Créatinine", "Microalbuminurie"], "other_tests": "HbA1c", "comments": "Bilan de suivi semestriel"}')
       returning id into v_id;
-      insert into demo_docs values (v_id, v_today - r.ago);
+      v_doc_ids := v_doc_ids || v_id; v_doc_days := v_doc_days || (v_today - r.ago);
     elsif r.ext = 'DEMO-1013' then
       insert into public.documents (beneficiary_id, consultation_id, doc_type, content) values
         (pg_temp.demo_b(r.ext), v_c, 'consultation_report', '{"nature": "follow_up", "specialty": "Médecine générale", "diagnosis": "Fracture de la main gauche en voie de consolidation.", "work_stoppage_days": ""}')
       returning id into v_id;
-      insert into demo_docs values (v_id, v_today - r.ago);
+      v_doc_ids := v_doc_ids || v_id; v_doc_days := v_doc_days || (v_today - r.ago);
     elsif r.ext = 'DEMO-1003' then
       insert into public.documents (beneficiary_id, consultation_id, doc_type, content) values
         (pg_temp.demo_b(r.ext), v_c, 'referral', '{"specialty": "Cardiologie", "recipient": "Dr Rachid Hamdi", "purpose": "opinion", "summary": "Hypertension artérielle traitée, chiffres limites. Merci de votre avis."}')
       returning id into v_id;
-      insert into demo_docs values (v_id, v_today - r.ago);
+      v_doc_ids := v_doc_ids || v_id; v_doc_days := v_doc_days || (v_today - r.ago);
     elsif r.ext = 'DEMO-1010' then
       -- A prescription cancelled (wrong dosage) and the one written instead.
       insert into public.documents (beneficiary_id, consultation_id, doc_type, content) values
         (pg_temp.demo_b(r.ext), v_c, 'prescription', '{"items": [{"medicine": "Salbutamol 100 µg", "dosage": "4 bouffées 4 fois par jour", "duration": "1 mois"}], "notes": ""}')
       returning id into v_id;
-      insert into demo_docs values (v_id, v_today - r.ago);
-      insert into demo.records values ('cancel_document', v_id);
+      v_doc_ids := v_doc_ids || v_id; v_doc_days := v_doc_days || (v_today - r.ago);
+      v_cancel := v_id;
       insert into public.documents (beneficiary_id, consultation_id, doc_type, content) values
         (pg_temp.demo_b(r.ext), v_c, 'prescription', '{"items": [{"medicine": "Salbutamol 100 µg", "dosage": "2 bouffées en cas de gêne", "duration": "1 mois"}], "notes": "Consulter si plus de 3 prises par jour."}')
       returning id into v_id;
-      insert into demo_docs values (v_id, v_today - r.ago);
+      v_doc_ids := v_doc_ids || v_id; v_doc_days := v_doc_days || (v_today - r.ago);
     end if;
   end loop;
 
@@ -493,7 +488,7 @@ begin
   insert into public.documents (beneficiary_id, doc_type, content) values
     (pg_temp.demo_b('DEMO-1013'), 'medical_certificate', jsonb_build_object('kind', 'return_to_work', 'return_date', v_today - 25, 'accident_date', v_today - 45, 'employer_service', 'Région Haoud Berkaoui', 'company', 'Sonatrach'))
   returning id into v_id;
-  insert into demo_docs values (v_id, v_today - 25);
+  v_doc_ids := v_doc_ids || v_id; v_doc_days := v_doc_days || (v_today - 25);
 
   -- Nursing care (Yasmine Belaid)
   perform pg_temp.demo_as(v_nurse);
@@ -537,7 +532,7 @@ begin
       insert into public.documents (beneficiary_id, consultation_id, doc_type, content) values
         (pg_temp.demo_b(r.ext), v_c, 'prescription', '{"items": [{"medicine": "Amoxicilline 1 g", "dosage": "1 comprimé 2 fois par jour", "duration": "7 jours"}, {"medicine": "Ibuprofène 400 mg", "dosage": "1 comprimé 3 fois par jour", "duration": "3 jours"}], "notes": ""}')
       returning id into v_id;
-      insert into demo_docs values (v_id, v_today - r.ago);
+      v_doc_ids := v_doc_ids || v_id; v_doc_days := v_doc_days || (v_today - r.ago);
     end if;
   end loop;
 
@@ -553,13 +548,12 @@ begin
   -- consultation. The guard against changing a document is set aside for this, then restored.
   alter table public.documents disable trigger documents_guard_update;
   update public.documents d set issued_on = x.issued, created_at = pg_temp.demo_at(x.issued, time '10:00')
-    from demo_docs x where d.id = x.id;
+    from unnest(v_doc_ids, v_doc_days) as x(id, issued) where d.id = x.id;
   alter table public.documents enable trigger documents_guard_update;
   -- The wrong prescription is cancelled the normal way.
   perform pg_temp.demo_as(v_doctor);
   update public.documents set cancelled_at = now(), cancel_reason = 'Erreur de posologie : ordonnance refaite.'
-   where id in (select id from demo.records where kind = 'cancel_document');
-  delete from demo.records where kind = 'cancel_document';
+   where id = v_cancel;
 
   -- -------------------------------------------------------------------------
   -- 8. Medicines (those not already there) and their movements
@@ -800,15 +794,24 @@ begin
   v_code := public.new_activation_code();
   insert into public.worker_invitations (beneficiary_id, code_hash, expires_at)
   values (pg_temp.demo_b('DEMO-1001'), public.activation_code_hash(v_code), now() + interval '7 days');
-  insert into demo_logins values (6, 'Application des travailleurs', 'DEMO-1001', substr(v_code, 1, 5) || '-' || substr(v_code, 6, 5),
-    'Code d''activation valable 7 jours : ouvrir /app, « J''ai un code d''activation », saisir le matricule, ce code et un mot de passe au choix.');
 
   perform pg_temp.demo_as(null);
   insert into demo.info values ('loaded_by_script', 'supabase/seed/demo_data.sql');
+
+  -- The logins (the password is kept nowhere else).
+  return query
+    select x.role, x.login,
+           case when x.login = any (v_new) then v_password else '(mot de passe déjà défini dans l''application)' end,
+           'Compte du personnel (démonstration)'::text
+      from (values (1, 'Médecin du travail', 'demo.medecin'), (2, 'Infirmière', 'demo.infirmier'),
+                   (3, 'Chirurgien-dentiste', 'demo.dentiste'), (4, 'Psychologue', 'demo.psy'),
+                   (5, 'Assistante sociale', 'demo.social')) as x(ord, role, login)
+     order by x.ord;
+  return query
+    select 'Application des travailleurs'::text, 'DEMO-1001'::text, substr(v_code, 1, 5) || '-' || substr(v_code, 6, 5),
+           'Code d''activation valable 7 jours : ouvrir /app, « J''ai un code d''activation », saisir le matricule, ce code et un mot de passe au choix.'::text;
 end
 $demo$;
 
--- The logins of the demonstration (the password is not kept anywhere else).
-select role as "Rôle", login as "Identifiant", password as "Mot de passe / code", note as "Remarque"
-  from demo_logins
- order by ord;
+-- Loads the demonstration and shows the logins.
+select * from pg_temp.demo_load();
