@@ -32,6 +32,7 @@ import {
   reportTables,
   spanPeriod,
 } from '@/lib/reports';
+import ReportSummary from './ReportSummary';
 import ReportTableView from './ReportTableView';
 
 const EXPORT_LANGS = ['fr', 'ar'] as const;
@@ -203,6 +204,9 @@ export const ReportsPage = () => {
             </div>
           </CardContent>
         </Card>
+
+        {/* The report drawn, above its tables (on screen only: the printed report is the tables). */}
+        {report.data && <ReportSummary report={report.data} />}
 
         <Card>
           <CardContent className="space-y-6 p-4 sm:p-6">

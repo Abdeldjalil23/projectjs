@@ -27,6 +27,8 @@ import {
   requestWorkerAppointment,
 } from '@/lib/worker';
 import { useInstallPrompt } from './pwa';
+import { AppointmentsMonth, NextAppointmentCards } from './WorkerHomeCards';
+import { motion } from '@/lib/motion';
 import { useWorkerAuth } from './WorkerAuth';
 import WorkerLayout, { SectionTitle } from './WorkerLayout';
 import { StateBadge } from './WorkerRequests';
@@ -42,7 +44,7 @@ const Failed = ({ error }: { error: unknown }) => {
 };
 
 const Empty = ({ children }: { children: React.ReactNode }) => (
-  <p className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">{children}</p>
+  <p className="rounded-card border border-dashed p-6 text-center text-sm text-muted-foreground">{children}</p>
 );
 
 export const WorkerHome = () => {
@@ -50,6 +52,7 @@ export const WorkerHome = () => {
   const { profile, signOut } = useWorkerAuth();
   const install = useInstallPrompt();
   const requests = useQuery({ queryKey: ['worker', 'requests'], queryFn: fetchWorkerRequests });
+  const appointments = useQuery({ queryKey: ['worker', 'appointments'], queryFn: fetchWorkerAppointments });
   const valid = (requests.data ?? []).filter((r) => r.state === 'approved').length;
   const pending = (requests.data ?? []).filter((r) => r.state === 'pending').length;
   const latest = (requests.data ?? []).slice(0, 3);
@@ -66,15 +69,17 @@ export const WorkerHome = () => {
   return (
     <WorkerLayout>
       <div className="space-y-6">
-        <div>
+        <div className="motion" style={motion('fade-up', 0)}>
           <p className="text-sm text-muted-foreground">{t('worker.home.hello')}</p>
-          <h1 className="text-xl font-bold">
+          <h1 className="text-2xl font-bold tracking-tight">
             {profile?.me.first_name} {profile?.me.last_name}
           </h1>
           <p className="font-mono text-xs text-muted-foreground" dir="ltr">
             {profile?.me.external_id}
           </p>
         </div>
+
+        {appointments.data && <NextAppointmentCards appointments={appointments.data} />}
 
         {(install.canInstall || install.showIosHint) && (
           <Card className="border-primary/50 bg-secondary">
@@ -94,15 +99,19 @@ export const WorkerHome = () => {
         )}
 
         <div className="grid grid-cols-2 gap-3">
-          {tiles.map(({ to, icon: Icon, label, count, strong }) => (
-            <Link key={to} to={to} className="block">
-              <Card className={`h-full transition-colors hover:border-primary/60 ${strong ? 'border-primary bg-primary text-primary-foreground' : ''}`}>
-                <CardContent className="flex h-full flex-col gap-3 p-4">
+          {tiles.map(({ to, icon: Icon, label, count, strong }, i) => (
+            <Link key={to} to={to} className="motion block rounded-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" style={motion('fade-up', 200 + i * 50)}>
+              <Card
+                className={`h-full transition-transform hover:-translate-y-0.5 ${strong ? 'border-0 bg-gradient-to-br from-foreground to-[hsl(0_0%_22%)] text-background' : ''}`}
+              >
+                <CardContent className="flex h-full flex-col gap-4 p-4">
                   <div className="flex items-start justify-between">
-                    <Icon className={`h-7 w-7 ${strong ? '' : 'text-primary'}`} strokeWidth={1.6} />
+                    <span className={`grid h-10 w-10 place-items-center rounded-2xl ${strong ? 'bg-primary text-primary-foreground shadow-glow' : 'bg-secondary text-primary'}`}>
+                      <Icon className="h-5 w-5" strokeWidth={1.8} />
+                    </span>
                     {count ? <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-primary-foreground">{count}</span> : null}
                   </div>
-                  <p className={`text-sm font-semibold leading-snug ${strong ? '' : 'border-b-2 border-primary pb-1'}`}>{label}</p>
+                  <p className="text-sm font-semibold leading-snug">{label}</p>
                 </CardContent>
               </Card>
             </Link>
@@ -112,7 +121,7 @@ export const WorkerHome = () => {
         {latest.length > 0 && (
           <section>
             <SectionTitle>{t('worker.home.latest')}</SectionTitle>
-            <div className="divide-y rounded-md border bg-card">
+            <div className="divide-y divide-border/70 overflow-hidden rounded-card border border-border/60 bg-card shadow-soft">
               {latest.map((r) => (
                 <Link key={r.id} to={`/app/requests/${r.id}`} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
                   <div className="min-w-0">
@@ -248,6 +257,11 @@ export const WorkerAppointmentsPage = () => {
       ) : (
         <>
           <p className="mb-4 text-sm text-muted-foreground">{t('worker.appointments.hint')}</p>
+          {appointments.data && appointments.data.length > 0 && (
+            <div className="mb-4">
+              <AppointmentsMonth appointments={appointments.data} />
+            </div>
+          )}
           {appointments.isLoading ? (
             <Loading />
           ) : appointments.isError ? (

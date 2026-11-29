@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, HardHat } from 'lucide-react';
+import { ArrowLeft, HardHat, MapPin } from 'lucide-react';
 import AppLayout from '@/components/layout/AppLayout';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -17,6 +17,7 @@ import BeneficiaryDialog from '@/pages/beneficiaries/BeneficiaryDialog';
 import BeneficiaryNumber from '@/pages/beneficiaries/BeneficiaryNumber';
 import { useActiveConditions } from './ChronicSection';
 import { conditionLabel } from '@/lib/chronic';
+import { motion } from '@/lib/motion';
 import { WORKER_CATEGORIES } from '@/lib/workerAccess';
 import WorkerAccessCard from './WorkerAccessCard';
 import { PATIENT_TABS } from './tabs';
@@ -79,21 +80,48 @@ export const PatientFilePage = () => {
           </p>
         ) : (
           <>
-            <Card>
-              <CardContent className="flex flex-wrap items-center gap-x-6 gap-y-2 p-5">
-                <h2 className="text-xl font-semibold" data-testid="patient-name">
-                  {b.last_name} {b.first_name}
-                </h2>
-                <span className="font-mono text-sm">
-                  <BeneficiaryNumber beneficiary={b} />
+            {/* The person at the top of the file: initials in a disc of the brand colour, the name
+                large, then what identifies them, and the chronic diseases still followed. */}
+            <Card className="motion relative overflow-hidden bg-gradient-to-r from-card from-55% to-[hsl(var(--brand-50))] rtl:bg-gradient-to-l" style={motion('fade-up', 40)}>
+              <div
+                className="motion-loop pointer-events-none absolute -top-40 end-16 h-80 w-80 rounded-full bg-[radial-gradient(circle,hsl(var(--brand-200)/0.8),transparent_70%)] blur-3xl"
+                style={motion('breathe', 0, 9000)}
+                aria-hidden
+              />
+              <CardContent className="relative flex flex-wrap items-center gap-x-5 gap-y-3 p-5 sm:p-7">
+                <span
+                  className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[hsl(var(--brand-300))] to-[hsl(var(--brand-700))] text-lg font-bold text-white shadow-glow sm:h-16 sm:w-16 sm:text-xl"
+                  aria-hidden
+                >
+                  {(b.last_name[0] ?? '') + (b.first_name[0] ?? '')}
                 </span>
-                <Badge variant="outline">{t(`beneficiaries.categories.${b.category}`)}</Badge>
-                <span className="text-sm text-muted-foreground">
-                  {[b.sex ? t(`beneficiaries.sexes.${b.sex}`) : null, age !== null ? t('beneficiaries.years', { age }) : null]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </span>
-                {!b.active && <Badge variant="secondary">{t('common.inactive')}</Badge>}
+                <div className="min-w-0 flex-1 space-y-2.5">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                    <h2 className="text-xl font-bold tracking-tight sm:text-2xl" data-testid="patient-name">
+                      {b.last_name} {b.first_name}
+                    </h2>
+                    <span className="rounded-full bg-muted px-2.5 py-1 font-mono text-xs">
+                      <BeneficiaryNumber beneficiary={b} />
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+                    <Badge variant="outline" className="rounded-full bg-card/70">{t(`beneficiaries.categories.${b.category}`)}</Badge>
+                    {(b.sex || age !== null) && (
+                      <span className="rounded-full bg-muted px-2.5 py-1 text-foreground/80">
+                        {[b.sex ? t(`beneficiaries.sexes.${b.sex}`) : null, age !== null ? t('beneficiaries.years', { age }) : null]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </span>
+                    )}
+                    {(b.company || b.unit) && (
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-foreground/80">
+                        <MapPin className="h-3 w-3" aria-hidden />
+                        {[b.company, b.unit].filter(Boolean).join(' · ')}
+                      </span>
+                    )}
+                    {!b.active && <Badge variant="secondary">{t('common.inactive')}</Badge>}
+                  </div>
+                </div>
                 <ChronicReminder beneficiaryId={b.id} />
               </CardContent>
             </Card>
