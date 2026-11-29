@@ -39,6 +39,7 @@ const MODULES = [
   'appointments',
   'pharmacy',
   'social',
+  'messages',
   'reports',
 ];
 

@@ -37,6 +37,7 @@ const VerifyCareRequestPage = lazy(() => import("./pages/careRequests/VerifyCare
 const SocialCasesPage = lazy(() => import("./pages/social/SocialCasesPage"));
 const ProgrammesPage = lazy(() => import("./pages/social/ProgrammesPage"));
 const ResourcesPage = lazy(() => import("./pages/social/ResourcesPage"));
+const MessagesPage = lazy(() => import("./pages/messages/MessagesPage"));
 const ReportsPage = lazy(() => import("./pages/reports/ReportsPage"));
 const ReportPrintPage = lazy(() => import("./pages/reports/ReportPrintPage"));
 const WorkerApp = lazy(() => import("./worker/WorkerApp"));
@@ -94,6 +95,9 @@ const protectedRoutes: { path: string; element: JSX.Element; roles?: UserRole[];
   // Programmes of the social service (participants are confidential too) and its library.
   { path: "/social/programmes", element: <ProgrammesPage />, roles: STAFF, permission: "social_programmes.read" },
   { path: "/social/resources", element: <ResourcesPage />, roles: STAFF, permission: "social_resources.read" },
+
+  // Messages between colleagues: each conversation is read only by its two people.
+  { path: "/messages", element: <MessagesPage />, roles: STAFF, permission: "messages.use" },
 
   // Activity reports (phase 4): counts only, from what is recorded.
   { path: "/reports", element: <ReportsPage />, roles: STAFF, permission: "reports.read" },
