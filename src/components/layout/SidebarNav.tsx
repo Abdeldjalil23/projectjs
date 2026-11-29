@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
   Sidebar,
@@ -10,10 +11,12 @@ import {
   SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
+  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { useAuth } from '@/context/AuthContext';
+import { countUnread } from '@/lib/messages';
 import { dashboardPathFor } from '@/lib/roles';
 import { BrandMark, BrandName } from '@/components/shared/Brand';
 import {
@@ -29,6 +32,7 @@ import {
   Library,
   ListTree,
   LogOut,
+  MessagesSquare,
   Pill,
   ShieldCheck,
   SlidersHorizontal,
@@ -47,6 +51,7 @@ type MenuItem = {
 
 // Same menu for every workspace: each account sees the items its role has the permission for.
 const ITEMS: MenuItem[] = [
+  { label: 'messages', icon: MessagesSquare, url: '/messages', permission: 'messages.use' },
   { label: 'beneficiaries', icon: Contact, url: '/beneficiaries', permission: 'beneficiaries.read' },
   {
     label: 'consultations',
@@ -82,8 +87,15 @@ const ITEM_CLASS = [
 
 export const SidebarNav = () => {
   const { t, i18n } = useTranslation();
-  const { userRole, staffRole, roleLabel, logout, can } = useAuth();
+  const { userRole, isLoggedIn, staffRole, roleLabel, logout, can } = useAuth();
   const location = useLocation();
+  // Messages received and not read: shown beside "Messages", asked for every half minute.
+  const unread = useQuery({
+    queryKey: ['messages', 'unread'],
+    queryFn: countUnread,
+    enabled: isLoggedIn && can('messages.use'),
+    refetchInterval: 30_000,
+  });
 
   const menuItems = useMemo<MenuItem[]>(
     () =>
@@ -134,6 +146,15 @@ export const SidebarNav = () => {
                       <span>{t(`nav.${item.label}`)}</span>
                     </Link>
                   </SidebarMenuButton>
+                  {item.label === 'messages' && (unread.data ?? 0) > 0 && (
+                    <SidebarMenuBadge
+                      className="rounded-full bg-primary px-1.5 text-[10px] text-primary-foreground peer-hover/menu-button:text-primary-foreground peer-data-[active=true]/menu-button:text-primary-foreground"
+                      aria-label={t('messages.unread', { count: unread.data })}
+                      data-testid="unread-badge"
+                    >
+                      {unread.data! > 99 ? '99+' : unread.data}
+                    </SidebarMenuBadge>
+                  )}
                 </SidebarMenuItem>
               ))}
             </SidebarMenu>
